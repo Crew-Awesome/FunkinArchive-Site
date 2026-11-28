@@ -2,12 +2,14 @@ import { createAuth, type AuthEnv } from "../../_shared/auth"
 import { accountImageKeyFromUrl } from "../../_shared/account-assets"
 import { ensureUsername, usernameChangeAvailableAt } from "../../_shared/usernames"
 import { userRestrictionResponse } from "../../_shared/user-restrictions"
+import { getSocialProfileLinks } from "../../_shared/social-profiles"
 
 interface ProfileInput {
   name?: unknown
   image?: unknown
   bio?: unknown
   banner?: unknown
+  showSocialAccounts?: unknown
 }
 
 export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitUntil }) => {
@@ -17,15 +19,17 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
   const restriction = await userRestrictionResponse(env.DB, session.user.id, "account")
   if (restriction) return restriction
 
-  const profile = await env.DB.prepare(`SELECT id, name, username, username_changed_at, bio, banner FROM "user" WHERE id = ?`)
+  const profile = await env.DB.prepare(`SELECT id, name, username, username_changed_at, bio, banner, show_social_accounts FROM "user" WHERE id = ?`)
     .bind(session.user.id)
-    .first<{ id: string; name: string; username: string | null; username_changed_at: string | null; bio: string; banner: string | null }>()
+    .first<{ id: string; name: string; username: string | null; username_changed_at: string | null; bio: string; banner: string | null; show_social_accounts: number }>()
 
   const username = await ensureUsername(env.DB, session.user.id, profile?.name ?? session.user.name ?? "Member")
 
   return Response.json({
     bio: profile?.bio ?? "",
     banner: profile?.banner ?? null,
+    showSocialAccounts: profile?.show_social_accounts !== 0,
+    socialProfiles: await getSocialProfileLinks(env.DB, session.user.id),
     username,
     usernameChangeAvailableAt: usernameChangeAvailableAt(profile?.username_changed_at ?? null),
   }, {
@@ -57,8 +61,9 @@ export const onRequestPut: PagesFunction<AuthEnv> = async ({ request, env, waitU
   const bio = typeof input.bio === "string" ? input.bio.trim() : null
   const image = input.image === null || typeof input.image === "string" ? input.image : undefined
   const banner = input.banner === null || typeof input.banner === "string" ? input.banner : undefined
+  const showSocialAccounts = input.showSocialAccounts
 
-  if (!name || name.length > 80 || bio === null || bio.length > 160) {
+  if (!name || name.length > 80 || bio === null || bio.length > 160 || typeof showSocialAccounts !== "boolean") {
     return Response.json({ message: "Names must be 1 to 80 characters and bios up to 160 characters." }, { status: 400 })
   }
   const currentProfile = await env.DB.prepare(`SELECT image, banner FROM "user" WHERE id = ?`)
@@ -72,8 +77,8 @@ export const onRequestPut: PagesFunction<AuthEnv> = async ({ request, env, waitU
     return Response.json({ message: "Choose a valid profile banner." }, { status: 400 })
   }
 
-  await env.DB.prepare(`UPDATE "user" SET name = ?, image = ?, bio = ?, banner = ? WHERE id = ?`)
-    .bind(name, image, bio, banner, session.user.id)
+  await env.DB.prepare(`UPDATE "user" SET name = ?, image = ?, bio = ?, banner = ?, show_social_accounts = ? WHERE id = ?`)
+    .bind(name, image, bio, banner, showSocialAccounts ? 1 : 0, session.user.id)
     .run()
 
   return Response.json({ success: true }, { headers: { "Cache-Control": "private, no-store" } })

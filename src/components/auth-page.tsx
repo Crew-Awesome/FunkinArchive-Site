@@ -12,17 +12,17 @@ export function AuthPage() {
     return () => { document.title = "Browse - FunkinArchive" }
   }, [])
 
-  async function handleGitHubSignIn() {
+  async function handleSocialSignIn(provider: "github" | "discord") {
     setError("")
     setPending(true)
     try {
       const result = await authClient.signIn.social({
-        provider: "github",
+        provider,
         callbackURL: "/",
       })
       if (result.error) throw new Error(result.error.message)
     } catch (signInError) {
-      setError(signInError instanceof Error ? signInError.message : "Could not sign in with GitHub. Please try again.")
+      setError(signInError instanceof Error ? signInError.message : `Could not sign in with ${provider === "github" ? "GitHub" : "Discord"}. Please try again.`)
       setPending(false)
     }
   }
@@ -33,8 +33,11 @@ export function AuthPage() {
         <header className="auth-heading">
           <h1 id="auth-title">Sign in to FunkinArchive</h1>
         </header>
-        <Button type="button" variant="outline" className="auth-github-button" disabled={pending} onClick={() => { void handleGitHubSignIn() }}>
+        <Button type="button" variant="outline" className="auth-github-button" disabled={pending} onClick={() => { void handleSocialSignIn("github") }}>
           {pending ? "Connecting..." : "Continue with GitHub"}
+        </Button>
+        <Button type="button" variant="outline" className="auth-discord-button" disabled={pending} onClick={() => { void handleSocialSignIn("discord") }}>
+          {pending ? "Connecting..." : "Continue with Discord"}
         </Button>
         {error && <p className="auth-feedback" role="alert">{error}</p>}
         <Link className="auth-back" to="/">Back to Browse</Link>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { Search, SlidersHorizontal, X } from "lucide-react"
 import { StarRatingFilter } from "@/components/star-rating-filter"
 import { Button } from "@/components/ui/button"
@@ -52,19 +53,36 @@ export function ProfileResourceControls({
   onChange: (key: "type" | "minRating" | "sort", value: string) => void
   onReset: () => void
 }) {
-  const filters = [
+  const availableTypes = [...new Set([
+    ...types.filter((item) => item !== "all"),
+    ...(type !== "all" ? [type] : []),
+  ])]
+  const filters: Array<[string, string]> = [
     ["all", "All types"],
-    ...types.map((item) => [item, item] as [string, string]),
-  ] as Array<[string, string]>
+    ...availableTypes.map((item): [string, string] => [item, item]),
+  ]
   const filterCount = Number(type !== "all") + Number(minRating !== "all")
+  const [searchDraft, setSearchDraft] = useState(query)
+
+  useEffect(() => setSearchDraft(query), [query])
+  useEffect(() => {
+    if (searchDraft === query) return
+    const timeout = window.setTimeout(() => onQueryChange(searchDraft), 250)
+    return () => window.clearTimeout(timeout)
+  }, [onQueryChange, query, searchDraft])
+
+  function clearSearch() {
+    setSearchDraft("")
+    onQueryChange("")
+  }
 
   return (
     <div className="browse-toolbar profile-resource-toolbar">
       <search className="browse-search-area">
         <label className="sr-only" htmlFor="profile-resource-search">Search this profile’s resources</label>
         <Search className="search-icon" size={18} aria-hidden="true" />
-        <Input id="profile-resource-search" className="browse-search-input" type="search" value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Search this profile’s resources" autoComplete="off" />
-        {query && <Button className="search-clear" variant="ghost" size="icon-sm" aria-label="Clear search" onClick={() => onQueryChange("")}><X size={16} /></Button>}
+        <Input id="profile-resource-search" className="browse-search-input" type="search" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="Search this profile’s resources" autoComplete="off" />
+        {searchDraft && <Button type="button" className="search-clear" variant="ghost" size="icon-sm" aria-label="Clear search" onClick={clearSearch}><X size={16} /></Button>}
       </search>
 
       <section className="browse-controls" aria-label="Profile resource controls">

@@ -50,6 +50,7 @@ export interface PublicProfile {
   image: string | null
   banner: string | null
   bio: string
+  socialProfiles?: Array<{ provider: "github" | "discord"; label: string; href: string }>
   resources: ResourceListing[]
   total: number
   page: number

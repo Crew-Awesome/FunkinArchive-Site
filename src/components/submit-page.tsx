@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type Dispatch, type SetStateAction } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { ArrowUpRight, Check, FileText, Link2, LockKeyhole, Music2, Plus, Tag, UserRound, X } from "lucide-react"
+import { ArrowUpRight, Check, FileText, Link2, LockKeyhole, Music2, Plus, Tag, Trash2, UserRound, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ImageCropper, type ImageCropSettings } from "@/components/image-cropper"
 import { ResourceTypeIcon } from "@/components/resource-type-icon"
-import { fetchAccountResource, submitResource, updateAccountResource, uploadAccountImage } from "@/data/account-api"
+import { deleteAccountResource, fetchAccountResource, submitResource, updateAccountResource, uploadAccountImage } from "@/data/account-api"
 import { cropAndCompressImage, maxSourceImageSize } from "@/data/crop-image"
 import { knownResourceTypes, type ResourceListing, type ResourceSubmissionInput } from "@/data/resources"
 import { authClient } from "@/lib/auth-client"
@@ -91,6 +91,9 @@ export function SubmitPage() {
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [requestError, setRequestError] = useState("")
+  const [deleteError, setDeleteError] = useState("")
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deletePending, setDeletePending] = useState(false)
   const [submittedSlug, setSubmittedSlug] = useState("")
   const [tagDraft, setTagDraft] = useState("")
   const [alternateDownloadDraft, setAlternateDownloadDraft] = useState("")
@@ -101,6 +104,8 @@ export function SubmitPage() {
   const [coverCropOpen, setCoverCropOpen] = useState(false)
   const [coverCropFresh, setCoverCropFresh] = useState(false)
   const [coverImageError, setCoverImageError] = useState("")
+  const [coverImageLink, setCoverImageLink] = useState("")
+  const [importingCoverImage, setImportingCoverImage] = useState(false)
   const [uploadedCoverUrl, setUploadedCoverUrl] = useState("")
   const [pending, setPending] = useState(false)
   const [editingResource, setEditingResource] = useState<ResourceListing>()
@@ -112,6 +117,8 @@ export function SubmitPage() {
   const [guidelinesChecked, setGuidelinesChecked] = useState(false)
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(hasAcceptedCurrentSubmissionPolicy)
   const guidelinesTitleId = useId()
+  const deleteTitleId = useId()
+  const deleteDescriptionId = useId()
   const titleRef = useRef<HTMLInputElement>(null)
   const typeRef = useRef<HTMLButtonElement>(null)
   const downloadUrlRef = useRef<HTMLInputElement>(null)
@@ -248,6 +255,73 @@ export function SubmitPage() {
     setUploadedCoverUrl("")
   }
 
+  async function importCoverImageFromLink() {
+    const link = coverImageLink.trim()
+    if (!link) {
+      setCoverImageError("Paste a direct image link first.")
+      return
+    }
+
+    let url: URL
+    try {
+      url = new URL(link)
+    } catch {
+      setCoverImageError("Enter a valid HTTP or HTTPS image link.")
+      return
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      setCoverImageError("Enter a valid HTTP or HTTPS image link.")
+      return
+    }
+
+    setImportingCoverImage(true)
+    setCoverImageError("")
+    try {
+      const response = await fetch(url, {
+        mode: "cors",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      })
+      if (!response.ok) throw new Error("That image link could not be opened. Check the link and try again.")
+
+      const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? ""
+      if (!acceptedImageTypes.includes(contentType)) throw new Error("Use a direct JPG, PNG, or WebP image link.")
+      const contentLength = Number(response.headers.get("content-length"))
+      if (contentLength > maxSourceImageSize) throw new Error("Choose an image smaller than 20 MB.")
+
+      const reader = response.body?.getReader()
+      if (!reader) throw new Error("That image link could not be read. Try another link.")
+      const chunks: ArrayBuffer[] = []
+      let size = 0
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          size += value.byteLength
+          if (size > maxSourceImageSize) {
+            void reader.cancel()
+            throw new Error("Choose an image smaller than 20 MB.")
+          }
+          const chunk = new ArrayBuffer(value.byteLength)
+          new Uint8Array(chunk).set(value)
+          chunks.push(chunk)
+        }
+      } finally {
+        reader.releaseLock()
+      }
+
+      const file = new File(chunks, "linked-cover-image", { type: contentType })
+      setCoverImageLink("")
+      chooseCoverImage(file)
+    } catch (cause) {
+      setCoverImageError(cause instanceof TypeError
+        ? "Couldn’t access that image. Use a direct image link that allows importing, or upload the file instead."
+        : cause instanceof Error ? cause.message : "Could not import that image link. Try another link.")
+    } finally {
+      setImportingCoverImage(false)
+    }
+  }
+
   function openCoverCrop() {
     if (!coverImage) return
     setCoverCropDraft(coverCrop)
@@ -331,6 +405,20 @@ export function SubmitPage() {
     }
   }
 
+  async function handleDeleteResource() {
+    if (!editSlug) return
+    setDeletePending(true)
+    setDeleteError("")
+    try {
+      await deleteAccountResource(editSlug)
+      navigate("/account", { replace: true })
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : "The submission could not be deleted.")
+    } finally {
+      setDeletePending(false)
+    }
+  }
+
   function acceptSubmissionPolicy() {
     setGuidelinesAccepted(true)
     try {
@@ -406,7 +494,10 @@ export function SubmitPage() {
               <TabsTrigger value="files"><Link2 size={17} aria-hidden="true" />Files</TabsTrigger>
               <TabsTrigger value="details"><Music2 size={17} aria-hidden="true" />Details</TabsTrigger>
             </TabsList>
-            <Button className="submit-tabs-submit" type="submit" disabled={pending || !guidelinesAccepted}>{pending ? (editSlug ? "Saving…" : "Submitting…") : (editSlug ? "Save changes" : "Submit")}</Button>
+            <div className="submit-tab-actions">
+              {editSlug && <Button className="submit-tabs-delete" type="button" variant="destructive" onClick={() => { setDeleteError(""); setDeleteDialogOpen(true) }} disabled={pending || deletePending}><Trash2 size={15} aria-hidden="true" />Delete submission</Button>}
+              <Button className="submit-tabs-submit" type="submit" disabled={pending || deletePending || !guidelinesAccepted}>{pending ? (editSlug ? "Saving..." : "Submitting...") : (editSlug ? "Save changes" : "Submit")}</Button>
+            </div>
           </div>
 
           <TabsContent value="resource" keepMounted className="submit-tab-panel">
@@ -466,6 +557,14 @@ export function SubmitPage() {
                   onAdjust={openCoverCrop}
                   onRemove={coverImage || (editSlug && editingResource?.coverUrl && !coverRemoved) ? () => { setCoverImage(null); setCoverRemoved(true); setCoverCrop(defaultCrop); setUploadedCoverUrl("") } : undefined}
                 />
+                <div className="submit-cover-link">
+                  <label htmlFor="resource-cover-url">Or upload from a link</label>
+                  <div className="submit-inline-add">
+                    <Input id="resource-cover-url" name="coverImageUrl" type="url" inputMode="url" placeholder="https://example.com/image.png" value={coverImageLink} onChange={(event) => { setCoverImageLink(event.target.value); setCoverImageError("") }} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void importCoverImageFromLink() } }} disabled={importingCoverImage} />
+                    <Button type="button" variant="outline" onClick={() => void importCoverImageFromLink()} disabled={importingCoverImage}>{importingCoverImage ? "Loading…" : "Use link"}</Button>
+                  </div>
+                  <span className="submit-field-hint">Paste a direct JPG, PNG, or WebP image link. You can crop it next.</span>
+                </div>
               </div>
               <div className="submit-download-fields">
               <div className="submit-field">
@@ -503,6 +602,17 @@ export function SubmitPage() {
         </Tabs>
       </form>
       {coverCropOpen && coverImage && <CoverCropDialog open onOpenChange={(open) => { if (open) setCoverCropOpen(true); else closeCoverCrop(false) }} imageUrl={coverImage.url} crop={coverCropDraft} onCropChange={setCoverCropDraft} onApply={() => closeCoverCrop(true)} />}
+      {editSlug && <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} labelledBy={deleteTitleId} describedBy={deleteDescriptionId} className="delete-resource-dialog">
+        <div className="ui-dialog-body">
+          <h2 id={deleteTitleId}>Delete this submission?</h2>
+          <p id={deleteDescriptionId}>“{editingResource?.title ?? values.title}” will be permanently removed, along with its ratings and reports.</p>
+          {deleteError && <p className="submit-field-error" role="alert">{deleteError}</p>}
+        </div>
+        <footer className="ui-dialog-footer">
+          <Button type="button" variant="outline" autoFocus disabled={deletePending} onClick={() => setDeleteDialogOpen(false)}>Keep editing</Button>
+          <Button type="button" variant="destructive" disabled={deletePending} onClick={() => void handleDeleteResource()}>{deletePending ? "Deleting..." : "Delete permanently"}</Button>
+        </footer>
+      </Dialog>}
     </section>
   )
 }

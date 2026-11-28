@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { ImageOff, UserRound } from "lucide-react"
+import { SocialPlatformIcon } from "@/components/social-platform-icon"
 import { AccountContent } from "@/components/account-page"
 import { ProfileResourceControls } from "@/components/profile-resource-controls"
 import { ResourceTypePills } from "@/components/resource-type-pills"
@@ -44,6 +45,7 @@ export function PublicProfilePage() {
   const [loadedRequestKey, setLoadedRequestKey] = useState("")
   const [retryCount, setRetryCount] = useState(0)
   const sentinelRef = useRef<HTMLDivElement>(null)
+  const loadedUsernameRef = useRef(username)
   const loadMoreControllerRef = useRef<AbortController | null>(null)
   const loadingMoreRef = useRef(false)
   const queryParams = new URLSearchParams(params)
@@ -54,21 +56,25 @@ export function PublicProfilePage() {
   const query = params.get("q") ?? ""
   const type = params.get("type") ?? "all"
   const minRating = params.get("minRating") ?? "all"
-  const requestedSort = params.get("sort") ?? "newest"
-  const sort = sortValues.includes(requestedSort) ? requestedSort : "newest"
+  const requestedSort = params.get("sort") ?? "updated"
+  const sort = sortValues.includes(requestedSort) ? requestedSort : "updated"
   const loading = sessionPending || loadedRequestKey !== requestKey
   const activeError = loadedRequestKey === requestKey ? error : undefined
   const ownProfile = Boolean(profile && authData?.user?.id === profile.id)
 
   useEffect(() => {
     if (!username || sessionPending) return
+    const profileChanged = loadedUsernameRef.current !== username
+    loadedUsernameRef.current = username
     const controller = new AbortController()
     loadMoreControllerRef.current?.abort()
     loadingMoreRef.current = false
     setLoadingMore(false)
     setMoreError(undefined)
-    setProfile(undefined)
-    setResources([])
+    if (profileChanged) {
+      setProfile(undefined)
+      setResources([])
+    }
     const pageParams = new URLSearchParams(queryString)
     pageParams.set("page", "1")
     pageParams.set("limit", "24")
@@ -138,7 +144,7 @@ export function PublicProfilePage() {
 
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(params)
-    if (value && value !== "all" && !(key === "sort" && value === "newest")) next.set(key, value)
+    if (value && value !== "all" && !(key === "sort" && value === "updated")) next.set(key, value)
     else next.delete(key)
     next.delete("page")
     next.delete("limit")
@@ -167,7 +173,10 @@ export function PublicProfilePage() {
             <div className="account-profile-visual-copy"><h1 id="public-profile-name">{profile.name}</h1><p className="account-profile-username">@{profile.username}</p></div>
           </div>
         </div>
-        {profile.bio && <div className="account-profile-details-row"><p className="account-profile-bio">{profile.bio}</p></div>}
+        {(profile.bio || profile.socialProfiles?.length) ? <div className="account-profile-details-row"><div className="account-profile-details-copy">
+          {profile.bio && <p className="account-profile-bio">{profile.bio}</p>}
+          {!!profile.socialProfiles?.length && <div className="account-profile-socials">{profile.socialProfiles.map((social) => <a className="account-profile-social-link" key={social.provider} href={social.href} target="_blank" rel="noreferrer"><SocialPlatformIcon provider={social.provider} size={14} /><span>{social.label}</span></a>)}</div>}
+        </div></div> : null}
       </section>
 
       <section className="public-profile-submissions" aria-labelledby="public-profile-submissions-heading" aria-busy={loading || loadingMore}>
@@ -176,7 +185,7 @@ export function PublicProfilePage() {
           <span>{profile.total}</span>
         </header>
         <ProfileResourceControls query={query} type={type} minRating={minRating} sort={sort} types={profile.facets.types} onQueryChange={(value) => updateParam("q", value)} onChange={updateParam} onReset={resetFilters} />
-        {activeError ? <div className="account-submissions-empty" role="alert"><p>{activeError}</p><Button variant="outline" onClick={() => setRetryCount((count) => count + 1)}>Retry</Button></div> : loading ? <div className="resource-grid" aria-label="Loading profile resources">{[0, 1, 2].map((index) => <div key={index} className="resource-card resource-card-skeleton" aria-hidden="true"><div className="skeleton-cover" /><div className="skeleton-lines"><span /><span /></div></div>)}</div> : resources.length > 0 ? <>
+        {activeError ? <div className="account-submissions-empty" role="alert"><p>{activeError}</p><Button variant="outline" onClick={() => setRetryCount((count) => count + 1)}>Retry</Button></div> : loading && resources.length === 0 ? <div className="resource-grid" aria-label="Loading profile resources">{[0, 1, 2].map((index) => <div key={index} className="resource-card resource-card-skeleton" aria-hidden="true"><div className="skeleton-cover" /><div className="skeleton-lines"><span /><span /></div></div>)}</div> : resources.length > 0 ? <>
           <div className="resource-grid">{resources.map((resource) => <PublicSubmissionCard key={resource.id} resource={resource} />)}</div>
           <p className="infinite-scroll-count" role="status">Showing {resources.length} of {profile.total} resources</p>
           {profile.page < profile.pageCount && <>

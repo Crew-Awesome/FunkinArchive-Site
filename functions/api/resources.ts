@@ -66,7 +66,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     "most-rated": "COALESCE(rating_summary.rating_count, 0) DESC, COALESCE(rating_summary.average_rating, 0) DESC, resources.created_at DESC",
     "fewest-ratings": "COALESCE(rating_summary.rating_count, 0) ASC, COALESCE(rating_summary.average_rating, 0) ASC, resources.created_at DESC",
   }
-  const orderBy = orderByOptions[sort ?? "newest"] ?? orderByOptions.newest
+  const orderBy = orderByOptions[sort ?? "updated"] ?? orderByOptions.updated
   const ratingJoin = `LEFT JOIN (
     SELECT resource_id, AVG(rating) AS average_rating, COUNT(*) AS rating_count
     FROM resource_ratings GROUP BY resource_id

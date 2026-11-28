@@ -31,6 +31,7 @@ function CoverArtwork({ resource }: { resource: ResourceListing }) {
 
 function ResourceCard({ resource }: { resource: ResourceListing }) {
   const [focused, setFocused] = useState(false)
+  const recreationBy = resource.recreationBy?.trim()
   return (
     <Link className="resource-card-link" to={`/resources/${encodeURIComponent(resource.slug)}`} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} aria-describedby={focused ? `submitter-preview-${resource.id.replace(/[^a-zA-Z0-9_-]/g, "-")}` : undefined}>
       <article className="resource-card browse-resource-card">
@@ -55,7 +56,10 @@ function ResourceCard({ resource }: { resource: ResourceListing }) {
             </div>
           </div>
           {resource.ratingAverage != null && resource.ratingCount ? <p className="profile-resource-rating"><StarMeter value={resource.ratingAverage} /><span>{resource.ratingAverage.toFixed(1)} · {resource.ratingCount}</span></p> : null}
-          <p className="resource-card-submitted">Original By <span>{resource.originalBy?.trim() || "Not listed"}</span></p>
+          <div className="resource-card-credits">
+            <p className="resource-card-submitted">Original By <span>{resource.originalBy?.trim() || "Not listed"}</span></p>
+            {recreationBy && recreationBy.toLowerCase() !== "not listed" && <p className="resource-card-submitted">Recreation By <span>{recreationBy}</span></p>}
+          </div>
         </div>
       </article>
     </Link>
@@ -147,7 +151,7 @@ export function BrowsePage() {
   const minRating = params.get("minRating") ?? "all"
   const sortParam = params.get("sort")
   const validSortOrders: SortOrder[] = ["newest", "oldest", "updated", "least-updated", "alphabetical", "reverse-alphabetical", "highest-rated", "lowest-rated", "most-rated", "fewest-ratings"]
-  const sortOrder: SortOrder = validSortOrders.includes(sortParam as SortOrder) ? sortParam as SortOrder : "newest"
+  const sortOrder: SortOrder = validSortOrders.includes(sortParam as SortOrder) ? sortParam as SortOrder : "updated"
   const loading = loadedRequestKey !== requestKey
   const activeError = loadedRequestKey === requestKey ? error : undefined
 
@@ -235,7 +239,7 @@ export function BrowsePage() {
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(params)
-    if (value && value !== "all" && !(key === "sort" && value === "newest")) next.set(key, value)
+    if (value && value !== "all" && !(key === "sort" && value === "updated")) next.set(key, value)
     else next.delete(key)
     next.delete("page")
     setParams(next, { replace: true })

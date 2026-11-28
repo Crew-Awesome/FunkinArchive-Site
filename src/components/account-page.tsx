@@ -9,6 +9,7 @@ import { ImagePicker } from "@/components/image-picker"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { SocialPlatformIcon } from "@/components/social-platform-icon"
 import { fetchAccountProfile, fetchAccountResources, saveAccountProfile, uploadAccountImage, type AccountResourcesResult } from "@/data/account-api"
 import { cropAndCompressImage, maxSourceImageSize } from "@/data/crop-image"
 import { getResourceTypes, type ResourceListing } from "@/data/resources"
@@ -142,6 +143,9 @@ export function AccountContent({ user }: { user: AccountUser }) {
   const [displayName, setDisplayName] = useState(user.name ?? "")
   const [profileBio, setProfileBio] = useState("")
   const [displayBio, setDisplayBio] = useState("")
+  const [socialProfiles, setSocialProfiles] = useState<Array<{ provider: "github" | "discord"; label: string; href: string }>>([])
+  const [showSocialAccounts, setShowSocialAccounts] = useState(true)
+  const [displayShowSocialAccounts, setDisplayShowSocialAccounts] = useState(true)
   const bioInputRef = useRef<HTMLTextAreaElement>(null)
   const [profileBanner, setProfileBanner] = useState<string | null>(null)
   const { selection: avatarImage, selectImage: selectAvatarImage } = useSelectedImage()
@@ -230,8 +234,6 @@ export function AccountContent({ user }: { user: AccountUser }) {
     loadingMoreRef.current = false
     setLoadingMore(false)
     setMoreError("")
-    setResources([])
-    setResourcePage(undefined)
     setResourcesError("")
     setResourcesLoading(true)
     const requestParams = new URLSearchParams(resourceQueryString)
@@ -305,9 +307,12 @@ export function AccountContent({ user }: { user: AccountUser }) {
   useEffect(() => {
     const controller = new AbortController()
     fetchAccountProfile(controller.signal)
-      .then(({ bio, banner }) => {
+      .then(({ bio, banner, showSocialAccounts: showSocial, socialProfiles: profiles }) => {
         setProfileBio(bio)
         setProfileBanner(banner)
+        setShowSocialAccounts(showSocial)
+        setDisplayShowSocialAccounts(showSocial)
+        setSocialProfiles(profiles)
         setProfileError("")
         setProfileReady(true)
       })
@@ -336,11 +341,12 @@ export function AccountContent({ user }: { user: AccountUser }) {
         nextBanner = await uploadAccountImage(croppedFile)
       }
       const nextBio = displayBio.trim()
-      await saveAccountProfile({ name: nextName, image: nextImage, bio: nextBio, banner: nextBanner })
+      await saveAccountProfile({ name: nextName, image: nextImage, bio: nextBio, banner: nextBanner, showSocialAccounts: displayShowSocialAccounts })
       setProfileName(nextName)
       setProfileImage(nextImage)
       setProfileBio(nextBio)
       setProfileBanner(nextBanner)
+      setShowSocialAccounts(displayShowSocialAccounts)
       selectAvatarImage(null)
       selectBannerImage(null)
       setRemoveProfileImage(false)
@@ -358,6 +364,7 @@ export function AccountContent({ user }: { user: AccountUser }) {
   function startEditingProfile() {
     setDisplayName(profileName)
     setDisplayBio(profileBio)
+    setDisplayShowSocialAccounts(showSocialAccounts)
     selectAvatarImage(null)
     selectBannerImage(null)
     setAvatarCrop(defaultCrop)
@@ -373,6 +380,7 @@ export function AccountContent({ user }: { user: AccountUser }) {
     closeProfileCrop(false)
     setDisplayName(profileName)
     setDisplayBio(profileBio)
+    setDisplayShowSocialAccounts(showSocialAccounts)
     selectAvatarImage(null)
     selectBannerImage(null)
     setAvatarCrop(defaultCrop)
@@ -444,10 +452,14 @@ export function AccountContent({ user }: { user: AccountUser }) {
               <label className="sr-only" htmlFor="account-profile-bio">Bio</label>
               <textarea ref={bioInputRef} id="account-profile-bio" name="bio" className="auth-input account-bio-input" value={displayBio} onChange={(event) => setDisplayBio(event.currentTarget.value)} maxLength={160} rows={1} aria-describedby="account-bio-help" />
               <p id="account-bio-help" className="account-profile-help">{displayBio.length}/160 characters</p>
+              <label className="account-social-visibility"><input type="checkbox" checked={displayShowSocialAccounts} onChange={(event) => setDisplayShowSocialAccounts(event.currentTarget.checked)} />Show connected Discord and GitHub on my profile</label>
             </div>
           ) : (
             <>
-              {profileBio && <p className="account-profile-bio">{profileBio}</p>}
+              {(profileBio || (showSocialAccounts && socialProfiles.length > 0)) && <div className="account-profile-details-copy">
+                {profileBio && <p className="account-profile-bio">{profileBio}</p>}
+                {showSocialAccounts && <div className="account-profile-socials">{socialProfiles.map((social) => <a className="account-profile-social-link" key={social.provider} href={social.href} target="_blank" rel="noreferrer"><SocialPlatformIcon provider={social.provider} size={14} /><span>{social.label}</span></a>)}</div>}
+              </div>}
               <Button type="button" className="account-edit-profile" variant="outline" disabled={!profileReady} onClick={startEditingProfile}><Pencil size={14} />Edit profile</Button>
             </>
           )}
@@ -464,11 +476,11 @@ export function AccountContent({ user }: { user: AccountUser }) {
   const query = params.get("q") ?? ""
   const type = params.get("type") ?? "all"
   const minRating = params.get("minRating") ?? "all"
-  const sort = params.get("sort") ?? "newest"
+  const sort = params.get("sort") ?? "updated"
   const activeResourcesError = loadedResourcesKey === resourceRequestKey ? resourcesError : ""
   function updateResourceParam(key: string, value: string) {
     const next = new URLSearchParams(params)
-    if (value && value !== "all" && !(key === "sort" && value === "newest")) next.set(key, value)
+    if (value && value !== "all" && !(key === "sort" && value === "updated")) next.set(key, value)
     else next.delete(key)
     next.delete("page")
     next.delete("limit")
@@ -482,9 +494,9 @@ export function AccountContent({ user }: { user: AccountUser }) {
       {cropDialog === "avatar" && avatarImage && <ImageCropDialog open onOpenChange={(open) => { if (open) setCropDialog("avatar"); else closeProfileCrop(false) }} imageUrl={avatarImage.url} label="Profile picture" aspectRatio={1} crop={avatarCropDraft} onCropChange={setAvatarCropDraft} onApply={() => closeProfileCrop(true)} />}
       {cropDialog === "banner" && bannerImage && <ImageCropDialog open onOpenChange={(open) => { if (open) setCropDialog("banner"); else closeProfileCrop(false) }} imageUrl={bannerImage.url} label="Profile banner" aspectRatio={3} crop={bannerCropDraft} onCropChange={setBannerCropDraft} onApply={() => closeProfileCrop(true)} />}
 
-      <section id="submitted-resources" className="account-submissions" aria-label="Submitted resources">
+      <section id="submitted-resources" className="account-submissions" aria-label="Submitted resources" aria-busy={activeResourcesLoading || loadingMore}>
         <ProfileResourceControls query={query} type={type} minRating={minRating} sort={sort} types={resourcePage?.facets.types ?? []} onQueryChange={(value) => updateResourceParam("q", value)} onChange={updateResourceParam} onReset={resetResourceFilters} />
-        {activeResourcesLoading ? (
+        {activeResourcesLoading && resources.length === 0 ? (
           <div className="resource-grid" aria-label="Loading submitted resources" aria-busy="true">
             {[0, 1, 2].map((index) => <div key={index} className="resource-card resource-card-skeleton"><div className="skeleton-cover" /><div className="skeleton-lines"><span /><span /></div></div>)}
           </div>

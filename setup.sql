@@ -10,6 +10,7 @@ CREATE TABLE "user" (
   updatedAt DATE NOT NULL,
   bio TEXT NOT NULL DEFAULT '',
   banner TEXT,
+  show_social_accounts INTEGER NOT NULL DEFAULT 1,
   username TEXT,
   username_changed_at TEXT
 );

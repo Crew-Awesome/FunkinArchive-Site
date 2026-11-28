@@ -192,6 +192,12 @@
 .settings-header h1 { margin: 0; font-size: clamp(28px, 3vw, 36px); line-height: 1.15; font-weight: 650; letter-spacing: -.045em; }
 .settings-panel { display: grid; gap: 18px; padding: 22px; margin-block-start: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
 .settings-panel-copy h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+.settings-connections-list { display: grid; }
+.settings-connection-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; padding-block: 13px; border-top: 1px solid var(--border); }
+.settings-connection-copy { display: grid; min-width: 0; gap: 4px; }
+.settings-connection-icon { display: grid; width: 24px; height: 28px; flex: 0 0 auto; place-items: center; color: var(--muted-foreground); }
+.settings-connection-name { font-size: 13px; font-weight: 550; }
+.settings-connection-status { color: var(--muted-foreground); font-size: 12px; }
 .settings-theme-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .settings-theme-label { font-size: 14px; font-weight: 550; }
 .theme-switch { position: relative; display: inline-flex; width: 48px; height: 28px; flex: 0 0 auto; align-items: center; }
@@ -330,7 +336,8 @@
 .resource-card-heading { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; }
 .resource-card-title-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }
 .resource-card-title { min-width: 0; flex: 1 1 auto; overflow: hidden; margin: 0; font-size: 15px; font-weight: 630; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; }
-.resource-card-submitted { overflow: hidden; margin: 4px 0 0; color: var(--muted-foreground); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.resource-card-credits { display: flex; min-width: 0; flex-direction: column; gap: 4px; margin-top: 4px; }
+.resource-card-submitted { min-width: 0; overflow: hidden; margin: 0; color: var(--muted-foreground); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .resource-card-submitted span { color: var(--foreground); }
 .skeleton-cover { aspect-ratio: 16 / 9; background: var(--muted); }
 .skeleton-lines { display: grid; gap: 10px; padding: 14px; }
@@ -432,7 +439,14 @@
 .account-avatar { display: grid; width: 92px; height: 92px; flex: 0 0 auto; place-items: center; overflow: hidden; border: 4px solid var(--background); border-radius: 50%; color: var(--muted-foreground); background: var(--muted); font-size: 26px; font-weight: 600; }
 .account-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .account-profile-details-row { display: flex; min-inline-size: 0; min-height: 58px; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+.account-profile-details-copy { display: grid; min-inline-size: 0; flex: 1 1 auto; gap: 10px; }
 .account-profile-bio { min-inline-size: 0; flex: 1 1 auto; margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.account-profile-socials { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-profile-social-link { display: inline-flex; min-height: 30px; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 9999px; color: var(--foreground); background: var(--muted); font-size: 12px; line-height: 18px; text-decoration: none; }
+.account-profile-social-link:hover { border-color: var(--ring); text-decoration: underline; text-underline-offset: 3px; }
+.account-profile-social-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.account-social-visibility { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: 12px; line-height: 18px; }
+.account-social-visibility input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
 
 .account-profile-inline-form { display: block; }
 .ui-dialog { position: fixed; inset: 0; width: min(600px, calc(100vw - 24px)); max-width: none; max-height: min(90dvh, 820px); padding: 0; border: 1px solid var(--border); border-radius: 16px; margin: auto; overflow: hidden; color: var(--popover-foreground); background: var(--popover); box-shadow: 0 18px 50px rgb(0 0 0 / .24); }
@@ -553,7 +567,7 @@
 .auth-field { display: grid; gap: 6px; }
 .auth-field label { font-size: 12px; font-weight: 550; }
 .auth-input { height: 42px; font-size: max(1rem, 1em); }
-.auth-github-button { width: 100%; height: 40px; }
+.auth-github-button, .auth-discord-button { width: 100%; height: 40px; }
 .auth-feedback { padding: 10px 12px; margin: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
 .auth-help { margin: -10px 0 0; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
 .auth-back { margin: 0; color: var(--foreground); text-align: center; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
@@ -643,6 +657,7 @@
 .submit-page { inline-size: min(100%, 1280px); padding: 42px clamp(18px, 4vw, 54px) 64px; margin-inline: auto; }
 .submit-editor { overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
 .submit-tabbar { display: flex; min-width: 0; align-items: center; gap: 16px; padding: 14px 26px; border-bottom: 1px solid var(--border); }
+.submit-tab-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 .submit-tabs-root { min-width: 0; }
 .submit-tabs-list { display: flex; min-width: 0; flex: 1 1 auto; gap: 6px; overflow: visible; padding: 0; }
 .submit-tabs-list:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
@@ -651,6 +666,10 @@
 .submit-tabs-list .tabs-trigger[data-active] { border-bottom-color: var(--foreground); color: var(--foreground); font-weight: 620; }
 .submit-tabs-list .tabs-trigger:focus-visible { outline: 2px solid var(--ring); outline-offset: -3px; }
 .submit-tabs-submit { min-height: 42px; flex: 0 0 auto; padding-inline: 22px; font-size: 14px; }
+.submit-tabs-delete { min-height: 42px; flex: 0 0 auto; }
+.delete-resource-dialog .ui-dialog-body h2 { margin: 0; font-size: 18px; }
+.delete-resource-dialog .ui-dialog-body p { margin: 8px 0 0; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
+.delete-resource-dialog .ui-dialog-body p[role="alert"] { color: var(--destructive); }
 .submit-tab-panel { min-height: 440px; padding: 40px 42px 46px; }
 .submit-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; }
 .submit-field { display: grid; min-width: 0; align-content: start; gap: 6px; }
@@ -659,6 +678,9 @@
 .submit-field > label span { color: var(--destructive); }
 .submit-files-layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: start; gap: 30px; }
 .submit-cover-picker h3 { margin: 0; color: var(--foreground); font-size: 14px; font-weight: 550; }
+.submit-cover-link { display: grid; gap: 7px; margin-top: 14px; }
+.submit-cover-link > label { color: var(--foreground); font-size: 12px; font-weight: 550; }
+.submit-cover-link .submit-field-hint { margin: 0; }
 .submit-cover-picker .image-picker[data-presentation="cover-editor"] { display: block; width: 100%; }
 .submit-cover-picker .image-picker[data-presentation="cover-editor"] .image-picker-preview { width: 100%; min-width: 0; border-radius: 10px; }
 .submit-cover-picker .image-picker[data-presentation="cover-editor"] .image-picker-controls { position: absolute; z-index: 3; top: 10px; right: 10px; display: grid; justify-items: end; gap: 0; }
@@ -809,7 +831,9 @@
   .submit-tabs-list { width: 100%; flex-basis: 100%; gap: 2px; }
   .submit-tabs-list .tabs-trigger { min-height: 50px; gap: 0; padding-inline: 5px; font-size: 12px; }
   .submit-tabs-list .tabs-trigger svg { display: none; }
-  .submit-tabs-submit { margin-inline-start: auto; }
+  .submit-tab-actions { width: 100%; justify-content: flex-end; }
+  .submit-tabs-delete { min-height: 38px; padding-inline: 10px; }
+  .submit-tabs-submit { min-height: 38px; }
   .submit-tab-panel { min-height: 380px; padding: 30px 22px 34px; }
   .submit-field-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .submit-files-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }

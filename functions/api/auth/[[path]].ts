@@ -9,6 +9,12 @@ export const onRequest: PagesFunction<AuthEnv> = async ({ request, env, waitUnti
       return Response.json({ message: "GitHub sign-in has not been configured yet." }, { status: 503 })
     }
   }
+  if (isSocialSignIn && (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET)) {
+    const body = await request.clone().json().catch(() => null) as { provider?: string } | null
+    if (body?.provider === "discord") {
+      return Response.json({ message: "Discord sign-in has not been configured yet." }, { status: 503 })
+    }
+  }
   const auth = createAuth(env, request, waitUntil)
   return auth.handler(request)
 }

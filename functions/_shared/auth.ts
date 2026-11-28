@@ -4,9 +4,30 @@ export type AuthEnv = Env & {
   BETTER_AUTH_SECRET: string
   GITHUB_CLIENT_ID?: string
   GITHUB_CLIENT_SECRET?: string
+  DISCORD_CLIENT_ID?: string
+  DISCORD_CLIENT_SECRET?: string
 }
 
 export function createAuth(env: AuthEnv, request: Request, _waitUntil: (promise: Promise<unknown>) => void) {
+  const socialProviders = {
+    ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET ? {
+      github: {
+        clientId: env.GITHUB_CLIENT_ID,
+        clientSecret: env.GITHUB_CLIENT_SECRET,
+        scope: ["user:email"],
+        requireEmailVerification: true,
+      },
+    } : {}),
+    ...(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET ? {
+      discord: {
+        clientId: env.DISCORD_CLIENT_ID,
+        clientSecret: env.DISCORD_CLIENT_SECRET,
+        scope: ["identify", "email"],
+        requireEmailVerification: true,
+      },
+    } : {}),
+  }
+
   return betterAuth({
     appName: "FunkinArchive",
     baseURL: new URL(request.url).origin,
@@ -27,18 +48,12 @@ export function createAuth(env: AuthEnv, request: Request, _waitUntil: (promise:
     account: {
       accountLinking: {
         enabled: true,
-        trustedProviders: ["github"],
+        disableImplicitLinking: true,
+        allowDifferentEmails: true,
+        allowUnlinkingAll: false,
+        trustedProviders: ["github", "discord"],
       },
     },
-    socialProviders: env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
-      ? {
-          github: {
-            clientId: env.GITHUB_CLIENT_ID,
-            clientSecret: env.GITHUB_CLIENT_SECRET,
-            scope: ["user:email"],
-            requireEmailVerification: true,
-          },
-        }
-      : undefined,
+    socialProviders: Object.keys(socialProviders).length > 0 ? socialProviders : undefined,
   })
 }

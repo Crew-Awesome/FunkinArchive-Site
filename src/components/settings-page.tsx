@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Navigate } from "react-router-dom"
+import { SocialPlatformIcon } from "@/components/social-platform-icon"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { fetchAccountProfile, saveAccountUsername } from "@/data/account-api"
@@ -14,6 +15,11 @@ function formatAvailableAt(value: string) {
 
 export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; onToggleScheme: () => void }) {
   const { data, isPending } = authClient.useSession()
+  const [linkedAccounts, setLinkedAccounts] = useState<Array<{ id: string; providerId: string; accountId: string }>>([])
+  const [accountsLoading, setAccountsLoading] = useState(true)
+  const [accountsBusy, setAccountsBusy] = useState<string>()
+  const [accountsError, setAccountsError] = useState<string>()
+  const [accountsSuccess, setAccountsSuccess] = useState<string>()
   const [username, setUsername] = useState("")
   const [draft, setDraft] = useState("")
   const [availableAt, setAvailableAt] = useState<string | null>(null)
@@ -23,6 +29,25 @@ export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; 
   const [success, setSuccess] = useState<string>()
   const [isAdmin, setIsAdmin] = useState(false)
   const [hideAdminPages, setHideAdminPages] = useState(false)
+
+  useEffect(() => {
+    if (!data?.user) return
+    let cancelled = false
+    setAccountsLoading(true)
+    void authClient.listAccounts()
+      .then(({ data: accounts, error: accountsResultError }) => {
+        if (cancelled) return
+        if (accountsResultError) throw new Error(accountsResultError.message)
+        setLinkedAccounts(accounts ?? [])
+        setAccountsError(undefined)
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return
+        setAccountsError(cause instanceof Error ? cause.message : "Connected accounts could not be loaded.")
+      })
+      .finally(() => { if (!cancelled) setAccountsLoading(false) })
+    return () => { cancelled = true }
+  }, [data?.user?.id])
 
   useEffect(() => {
     setIsAdmin(false)
@@ -92,6 +117,35 @@ export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; 
     }
   }
 
+  async function linkProvider(provider: "github" | "discord") {
+    setAccountsBusy(provider)
+    setAccountsError(undefined)
+    setAccountsSuccess(undefined)
+    try {
+      const result = await authClient.linkSocial({ provider, callbackURL: "/settings", errorCallbackURL: "/settings" })
+      if (result.error) throw new Error(result.error.message)
+    } catch (cause) {
+      setAccountsError(cause instanceof Error ? cause.message : `Could not link ${provider}.`)
+      setAccountsBusy(undefined)
+    }
+  }
+
+  async function unlinkProvider(account: { id: string; providerId: string }) {
+    setAccountsBusy(account.providerId)
+    setAccountsError(undefined)
+    setAccountsSuccess(undefined)
+    try {
+      const result = await authClient.unlinkAccount({ accountId: account.id })
+      if (result.error) throw new Error(result.error.message)
+      setLinkedAccounts((current) => current.filter(({ id }) => id !== account.id))
+      setAccountsSuccess(`${account.providerId === "github" ? "GitHub" : "Discord"} disconnected.`)
+    } catch (cause) {
+      setAccountsError(cause instanceof Error ? cause.message : "The account could not be disconnected.")
+    } finally {
+      setAccountsBusy(undefined)
+    }
+  }
+
   return (
     <div className="settings-page">
       <header className="settings-header"><h1>Settings</h1></header>
@@ -135,6 +189,25 @@ export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; 
           {error && <p className="settings-message is-error" role="alert">{error}</p>}
           {success && <p className="settings-message is-success" role="status">{success}</p>}
         </form>
+      </section>
+
+      <section className="settings-panel" aria-labelledby="settings-connections-heading">
+        <div className="settings-panel-copy"><h2 id="settings-connections-heading">Connected accounts</h2></div>
+        <div className="settings-connections-list" aria-busy={accountsLoading}>
+          {(["github", "discord"] as const).map((provider) => {
+            const account = linkedAccounts.find((item) => item.providerId === provider)
+            const providerName = provider === "github" ? "GitHub" : "Discord"
+            return <div className="settings-connection-row" key={provider}>
+              <span className="settings-connection-icon"><SocialPlatformIcon provider={provider} size={20} /></span>
+              <div className="settings-connection-copy"><span className="settings-connection-name">{providerName}</span><span className="settings-connection-status">{accountsLoading ? "Checking…" : account ? "Connected" : "Not connected"}</span></div>
+              {account
+                ? <Button type="button" variant="outline" size="sm" disabled={accountsLoading || Boolean(accountsBusy) || linkedAccounts.length <= 1} onClick={() => { void unlinkProvider(account) }}>{accountsBusy === provider ? "Disconnecting…" : "Disconnect"}</Button>
+                : <Button type="button" variant="outline" size="sm" disabled={accountsLoading || Boolean(accountsBusy)} onClick={() => { void linkProvider(provider) }}>{accountsBusy === provider ? "Connecting…" : "Connect"}</Button>}
+            </div>
+          })}
+        </div>
+        {accountsError && <p className="settings-message is-error" role="alert">{accountsError}</p>}
+        {accountsSuccess && <p className="settings-message is-success" role="status">{accountsSuccess}</p>}
       </section>
     </div>
   )

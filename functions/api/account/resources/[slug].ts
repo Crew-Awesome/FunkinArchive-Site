@@ -147,3 +147,19 @@ export const onRequestPut: PagesFunction<AuthEnv> = async ({ request, env, param
   if (!updatedRow) return Response.json({ message: "The resource was saved but could not be loaded." }, { status: 500 })
   return Response.json({ resource: toResource(updatedRow) }, { headers: { "Cache-Control": "private, no-store" } })
 }
+
+export const onRequestDelete: PagesFunction<AuthEnv> = async ({ request, env, params, waitUntil }) => {
+  if (request.headers.get("Origin") !== new URL(request.url).origin) {
+    return Response.json({ message: "Delete request origin was not allowed." }, { status: 403 })
+  }
+  const session = await requireSession(request, env, waitUntil)
+  if (!session) return Response.json({ message: "Log in to delete a resource." }, { status: 401 })
+  const row = await getOwnedResource(params.slug, session.user.id, env)
+  if (!row) return Response.json({ message: "That resource was not found in your submissions." }, { status: 404 })
+
+  await env.DB.prepare("DELETE FROM resources WHERE id = ? AND submitted_by_user_id = ?")
+    .bind(row.id, session.user.id)
+    .run()
+
+  return Response.json({ success: true }, { headers: { "Cache-Control": "private, no-store" } })
+}

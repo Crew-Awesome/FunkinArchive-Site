@@ -1,5 +1,6 @@
 import { publicResourceStatusCondition, toResource, type ResourceRow } from "../../_shared/resources"
 import { ensureUsername } from "../../_shared/usernames"
+import { getSocialProfileLinks } from "../../_shared/social-profiles"
 
 interface PublicUserRow {
   id: string
@@ -8,24 +9,26 @@ interface PublicUserRow {
   image: string | null
   bio: string
   banner: string | null
+  show_social_accounts: number
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ env, params, request }) => {
   const usernameOrId = params.id
   if (typeof usernameOrId !== "string" || !usernameOrId) return Response.json({ error: "Profile not found." }, { status: 404 })
 
-  const user = await env.DB.prepare(`SELECT id, username, name, image, bio, banner FROM "user" WHERE username = ? COLLATE NOCASE OR id = ? LIMIT 1`)
+  const user = await env.DB.prepare(`SELECT id, username, name, image, bio, banner, show_social_accounts FROM "user" WHERE username = ? COLLATE NOCASE OR id = ? LIMIT 1`)
     .bind(usernameOrId, usernameOrId)
     .first<PublicUserRow>()
   if (!user) return Response.json({ error: "Profile not found." }, { status: 404 })
   user.username = user.username ?? await ensureUsername(env.DB, user.id, user.name)
+  const { show_social_accounts: showSocialAccounts, ...publicUser } = user
 
   const preview = new URL(request.url).searchParams.get("preview") === "1"
   if (preview) {
     const count = await env.DB.prepare(`SELECT COUNT(*) AS total FROM resources WHERE ${publicResourceStatusCondition} AND submitted_by_user_id = ?`)
       .bind(user.id)
       .first<{ total: number }>()
-    return Response.json({ profile: { ...user, total: Number(count?.total ?? 0) } }, {
+    return Response.json({ profile: { ...publicUser, socialProfiles: showSocialAccounts ? await getSocialProfileLinks(env.DB, user.id) : [], total: Number(count?.total ?? 0) } }, {
       headers: { "Cache-Control": "public, max-age=30, stale-while-revalidate=60" },
     })
   }
@@ -68,7 +71,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env, params, request })
     "highest-rated": "COALESCE(rating_summary.average_rating, 0) DESC, COALESCE(rating_summary.rating_count, 0) DESC, resources.created_at DESC",
     "most-rated": "COALESCE(rating_summary.rating_count, 0) DESC, COALESCE(rating_summary.average_rating, 0) DESC, resources.created_at DESC",
   }
-  const orderBy = orderByOptions[searchParams.get("sort") ?? "newest"] ?? orderByOptions.newest
+  const orderBy = orderByOptions[searchParams.get("sort") ?? "updated"] ?? orderByOptions.updated
   const ratingJoin = `LEFT JOIN (
     SELECT resource_id, AVG(rating) AS average_rating, COUNT(*) AS rating_count
     FROM resource_ratings GROUP BY resource_id
@@ -104,7 +107,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ env, params, request })
 
   return Response.json({
     profile: {
-      ...user,
+      ...publicUser,
+      socialProfiles: showSocialAccounts ? await getSocialProfileLinks(env.DB, user.id) : [],
       resources: rows.results.map(toResource),
       total,
       page,

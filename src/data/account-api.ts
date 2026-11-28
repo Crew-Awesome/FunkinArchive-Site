@@ -14,6 +14,7 @@ export interface AccountProfileUpdate {
   image: string | null
   bio: string
   banner: string | null
+  showSocialAccounts: boolean
 }
 
 async function getErrorMessage(response: Response) {
@@ -29,10 +30,10 @@ export async function fetchAccountResources(params = new URLSearchParams(), sign
   return { ...result, total: Number(result.total ?? result.resources.length) }
 }
 
-export async function fetchAccountProfile(signal?: AbortSignal): Promise<{ bio: string; banner: string | null; username: string; usernameChangeAvailableAt: string | null }> {
+export async function fetchAccountProfile(signal?: AbortSignal): Promise<{ bio: string; banner: string | null; username: string; usernameChangeAvailableAt: string | null; showSocialAccounts: boolean; socialProfiles: Array<{ provider: "github" | "discord"; label: string; href: string }> }> {
   const response = await fetch("/api/account/profile", { signal, credentials: "same-origin" })
   if (!response.ok) throw new Error(await getErrorMessage(response))
-  return await response.json() as { bio: string; banner: string | null; username: string; usernameChangeAvailableAt: string | null }
+  return await response.json() as { bio: string; banner: string | null; username: string; usernameChangeAvailableAt: string | null; showSocialAccounts: boolean; socialProfiles: Array<{ provider: "github" | "discord"; label: string; href: string }> }
 }
 
 export async function saveAccountUsername(username: string): Promise<{ username: string; usernameChangeAvailableAt: string | null }> {
@@ -94,5 +95,13 @@ export async function updateAccountResource(slug: string, input: ResourceSubmiss
   if (!response.ok) throw new Error(await getErrorMessage(response))
   const result = await response.json() as { resource: ResourceListing }
   return result.resource
+}
+
+export async function deleteAccountResource(slug: string): Promise<void> {
+  const response = await fetch(`/api/account/resources/${encodeURIComponent(slug)}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  })
+  if (!response.ok) throw new Error(await getErrorMessage(response))
 }
 
