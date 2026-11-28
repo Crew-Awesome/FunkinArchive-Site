@@ -9,6 +9,7 @@ import { ResourceTypeIcon } from "@/components/resource-type-icon"
 import { StarRatingFilter } from "@/components/star-rating-filter"
 import type { ResourceListing } from "@/data/resources"
 import { AdminNavigation } from "@/components/admin-navigation"
+import { SocialPlatformIcon } from "@/components/social-platform-icon"
 
 type ReviewStatus = "pending" | "accepted" | "rejected"
 type ModerationSettings = { autoApproval: boolean; submissionsLocked: boolean }
@@ -252,9 +253,12 @@ export function AdminPage() {
                           </div>
                         </div>
                       </td>
-                      <td data-label="Submitted by">{resource.submittedByUserId ? <Link className="admin-submitter" to={`/users/${encodeURIComponent(resource.submittedByUsername ?? resource.submittedByUserId)}`}>
-                        <span className="admin-submitter-avatar">{resource.submittedByImage ? <img src={resource.submittedByImage} alt="" /> : resource.submittedBy.slice(0, 1).toUpperCase()}</span>{resource.submittedBy}
-                      </Link> : <span className="admin-submitter"><span className="admin-submitter-avatar">{resource.submittedBy.slice(0, 1).toUpperCase()}</span>{resource.submittedBy}</span>}</td>
+                      <td data-label="Submitted by"><div className="admin-submitter-cell">
+                        {resource.submittedByUserId ? <Link className="admin-submitter" to={`/users/${encodeURIComponent(resource.submittedByUsername ?? resource.submittedByUserId)}`}>
+                          <span className="admin-submitter-avatar">{resource.submittedByImage ? <img src={resource.submittedByImage} alt="" /> : resource.submittedBy.slice(0, 1).toUpperCase()}</span>{resource.submittedBy}
+                        </Link> : <span className="admin-submitter"><span className="admin-submitter-avatar">{resource.submittedBy.slice(0, 1).toUpperCase()}</span>{resource.submittedBy}</span>}
+                        {!!resource.submitterSocialProfiles?.length && <div className="admin-submitter-socials">{resource.submitterSocialProfiles.map((social) => <a className="admin-submitter-social-link" key={social.provider} href={social.href} target="_blank" rel="noreferrer"><SocialPlatformIcon provider={social.provider} size={13} /><span>{social.label}</span></a>)}</div>}
+                      </div></td>
                       <td data-label="Type"><span className="admin-type"><ResourceTypeIcon type={resource.fileType || resource.category || "Other"} />{resource.fileType || resource.category || "Other"}</span></td>
                       <td data-label="Rating">{resource.ratingAverage != null && resource.ratingCount ? <span className="admin-rating"><Star size={13} fill="currentColor" aria-hidden="true" />{resource.ratingAverage.toFixed(1)} <small>({resource.ratingCount})</small></span> : <span className="admin-no-rating">Not rated</span>}</td>
                       <td data-label="Submitted">{formatDate(resource.createdAt)}</td>

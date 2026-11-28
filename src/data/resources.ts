@@ -7,6 +7,7 @@ export interface ResourceListing {
   submittedByUserId: string | null
   submittedByUsername?: string | null
   submittedByImage: string | null
+  submitterSocialProfiles?: Array<{ provider: "github" | "discord"; label: string; href: string }>
   ratingAverage?: number | null
   ratingCount?: number
   fromMod: string | null

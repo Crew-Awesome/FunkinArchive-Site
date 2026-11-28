@@ -24,6 +24,7 @@ export function ResourceDetailsPage() {
   const [loadedSlug, setLoadedSlug] = useState<string>()
   const loading = loadedSlug !== slug
   const activeError = loadedSlug === slug ? error : undefined
+  const reviewOnly = Boolean(resource && !["", "accepted", "approved"].includes(resource.status.trim().toLowerCase()))
   const [rating, setRating] = useState<ResourceRating>()
   const [ratingLoadedSlug, setRatingLoadedSlug] = useState<string>()
   const [ratingError, setRatingError] = useState("")
@@ -100,10 +101,11 @@ export function ResourceDetailsPage() {
           <div className="details-content">
             <div className="details-heading">
               <h1>{resource.title}</h1>
+              {reviewOnly && <Badge variant="secondary">{resource.status.trim().toLowerCase() === "pending" ? "Needs review" : "Not published"}</Badge>}
               {resource.submittedByUserId === authData?.user?.id && <Button variant="outline" size="sm" render={<Link to={`/resources/${encodeURIComponent(resource.slug)}/edit`} />}><Pencil size={14} />Edit</Button>}
             </div>
             {resource.description && <p className="details-description">{resource.description}</p>}
-            <section className="details-rating" aria-label="Resource rating">
+            {!reviewOnly && <section className="details-rating" aria-label="Resource rating">
               <div className="details-rating-summary">
                 {ratingLoadedSlug === slug && rating
                   ? <div className="details-rating-score"><StarMeter value={rating.average ?? 0} /><span>{rating.average == null ? "No ratings yet" : `${rating.average.toFixed(1)} from ${rating.count} ${rating.count === 1 ? "rating" : "ratings"}`}</span></div>
@@ -119,7 +121,7 @@ export function ResourceDetailsPage() {
                   : !authPending && !authData?.user && <Button variant="outline" size="sm" render={<Link to="/login" />}>Log in to rate</Button>}
               </div>
               {ratingError && <p className="details-rating-error" role="alert">{ratingError}</p>}
-            </section>
+            </section>}
             <dl className="details-metadata">
               <div className="details-meta-submitter"><dt>Submitted By</dt><dd>
                 {resource.submittedByUserId ? (
@@ -143,7 +145,7 @@ export function ResourceDetailsPage() {
             <div className="details-actions">
               {resource.downloadUrl ? <Button render={<a href={resource.downloadUrl} download={!resource.downloadUrl.startsWith("http")} target={resource.downloadUrl.startsWith("http") ? "_blank" : undefined} rel={resource.downloadUrl.startsWith("http") ? "noreferrer" : undefined} />}><Download size={15} />Download resource</Button> : resource.alternateDownloads.length === 0 && <p>Download not provided.</p>}
               {resource.alternateDownloads.map((url, index) => <Button key={url} variant="outline" render={<a href={url} target="_blank" rel="noreferrer" />}><Download size={15} />Alternative download {index + 1}</Button>)}
-              {authData?.user ? <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}><Flag size={15} />Report an issue</Button> : !authPending && <Button variant="ghost" size="sm" render={<Link to="/login" />}><Flag size={15} />Log in to report</Button>}
+              {!reviewOnly && (authData?.user ? <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}><Flag size={15} />Report an issue</Button> : !authPending && <Button variant="ghost" size="sm" render={<Link to="/login" />}><Flag size={15} />Log in to report</Button>)}
             </div>
           </div>
           <ResourceReportDialog resource={resource} open={reportOpen} onOpenChange={setReportOpen} />

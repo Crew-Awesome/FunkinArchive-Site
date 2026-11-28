@@ -479,12 +479,14 @@ export function AccountContent({ user }: { user: AccountUser }) {
   const sort = params.get("sort") ?? "updated"
   const activeResourcesError = loadedResourcesKey === resourceRequestKey ? resourcesError : ""
   function updateResourceParam(key: string, value: string) {
-    const next = new URLSearchParams(params)
-    if (value && value !== "all" && !(key === "sort" && value === "updated")) next.set(key, value)
-    else next.delete(key)
-    next.delete("page")
-    next.delete("limit")
-    setParams(next, { replace: true })
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value && value !== "all" && !(key === "sort" && value === "updated")) next.set(key, value)
+      else next.delete(key)
+      next.delete("page")
+      next.delete("limit")
+      return next
+    }, { replace: true })
   }
   function resetResourceFilters() { setParams(new URLSearchParams(), { replace: true }) }
 

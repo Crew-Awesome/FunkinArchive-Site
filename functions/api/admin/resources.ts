@@ -1,6 +1,7 @@
 import { getAdminUser } from "../../_shared/admin"
 import type { AuthEnv } from "../../_shared/auth"
 import { toResource, type ResourceRow } from "../../_shared/resources"
+import { getSocialProfileLinks } from "../../_shared/social-profiles"
 
 const statusConditions: Record<string, string> = {
   pending: "lower(trim(status)) = 'pending'",
@@ -85,8 +86,14 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
     ${where}
     ORDER BY ${orderBy}
     LIMIT ? OFFSET ?`).bind(...bindings, pageSize, (currentPage - 1) * pageSize).all<ResourceRow>()
+  const resources = result.results.map(toResource)
+  const submitterIds = [...new Set(resources.flatMap((resource) => resource.submittedByUserId ? [resource.submittedByUserId] : []))]
+  const socialProfilesByUser = new Map(await Promise.all(submitterIds.map(async (userId) => [userId, await getSocialProfileLinks(env.DB, userId)] as const)))
   return Response.json({
-    resources: result.results.map(toResource),
+    resources: resources.map((resource) => ({
+      ...resource,
+      submitterSocialProfiles: resource.submittedByUserId ? socialProfilesByUser.get(resource.submittedByUserId) ?? [] : [],
+    })),
     total,
     page: currentPage,
     pageSize,

@@ -143,12 +143,14 @@ export function PublicProfilePage() {
   }, [profile, ownProfile, authData?.user?.name])
 
   function updateParam(key: string, value: string) {
-    const next = new URLSearchParams(params)
-    if (value && value !== "all" && !(key === "sort" && value === "updated")) next.set(key, value)
-    else next.delete(key)
-    next.delete("page")
-    next.delete("limit")
-    setParams(next, { replace: true })
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value && value !== "all" && !(key === "sort" && value === "updated")) next.set(key, value)
+      else next.delete(key)
+      next.delete("page")
+      next.delete("limit")
+      return next
+    }, { replace: true })
   }
 
   function resetFilters() { setParams(new URLSearchParams(), { replace: true }) }

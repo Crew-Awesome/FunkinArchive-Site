@@ -165,6 +165,7 @@
 .nav-link { display: flex; width: 100%; min-width: 0; min-height: 38px; align-items: center; gap: 11px; overflow: hidden; padding: 0 10px; border-radius: 7px; color: var(--muted-foreground); font-size: 13px; transition: background-color .15s, color .15s; }
 .nav-link span { min-width: 0; max-width: 150px; flex: 1 1 auto; overflow: hidden; opacity: 1; text-overflow: ellipsis; white-space: nowrap; transition: max-width 180ms ease, flex-basis 180ms ease, opacity 140ms ease, transform 180ms ease; }
 .sidebar-account button.nav-link { width: 100%; border: 0; text-align: left; background: transparent; cursor: pointer; }
+.sidebar-nav button.nav-link { width: 100%; border: 0; text-align: left; background: transparent; cursor: pointer; }
 .nav-link:hover { color: var(--foreground); background: var(--accent); }
 .nav-link.is-active { color: var(--foreground); background: var(--accent); font-weight: 550; }
 .sidebar-profile-link { display: flex; min-width: 0; min-height: 58px; align-items: center; gap: 10px; overflow: hidden; padding: 8px; border-radius: 8px; color: var(--sidebar-foreground); }
@@ -193,9 +194,10 @@
 .settings-panel { display: grid; gap: 18px; padding: 22px; margin-block-start: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
 .settings-panel-copy h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
 .settings-connections-list { display: grid; }
-.settings-connection-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; padding-block: 13px; border-top: 1px solid var(--border); }
+.settings-connection-row { display: flex; min-width: 0; align-items: center; justify-content: flex-start; gap: 6px; padding-block: 13px; border-top: 1px solid var(--border); }
+.settings-connection-row > button { margin-inline-start: auto; }
 .settings-connection-copy { display: grid; min-width: 0; gap: 4px; }
-.settings-connection-icon { display: grid; width: 24px; height: 28px; flex: 0 0 auto; place-items: center; color: var(--muted-foreground); }
+.settings-connection-icon { display: grid; width: 20px; height: 28px; flex: 0 0 auto; place-items: center; color: var(--muted-foreground); }
 .settings-connection-name { font-size: 13px; font-weight: 550; }
 .settings-connection-status { color: var(--muted-foreground); font-size: 12px; }
 .settings-theme-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
@@ -459,6 +461,21 @@
 .ui-dialog-close { flex: 0 0 auto; border-radius: 9999px; }
 .ui-dialog-body { min-height: 0; flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; padding: 18px 20px; }
 .ui-dialog-footer { display: flex; flex: 0 0 auto; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--popover); }
+.welcome-intro-dialog { width: min(540px, calc(100vw - 24px)); }
+.welcome-intro-header { align-items: flex-start; padding: 20px 22px 15px; }
+.welcome-intro-header h1 { margin: 0; font-size: clamp(21px, 4vw, 25px); font-weight: 680; letter-spacing: -.035em; line-height: 1.2; }
+.welcome-intro-close { flex: 0 0 auto; margin: -5px -7px 0 0; }
+.welcome-intro-body { display: grid; gap: 18px; padding: 19px 22px 21px; }
+.welcome-intro-about { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.6; }
+.welcome-intro-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 13px; border: 1px solid var(--border); border-radius: 10px; margin: 0; color: var(--muted-foreground); background: var(--muted); font-size: 13px; line-height: 1.5; }
+.welcome-intro-note svg { flex: 0 0 auto; margin-top: 1px; color: var(--primary); }
+.welcome-intro-note strong { color: var(--foreground); }
+.welcome-intro-full-rules ul { display: grid; gap: 8px; padding-inline-start: 19px; margin: 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.welcome-intro-full-rules { color: var(--foreground); font-size: 12px; }
+.welcome-intro-full-rules summary { width: fit-content; color: var(--primary); cursor: pointer; font-weight: 550; text-underline-offset: 3px; }
+.welcome-intro-full-rules ul { padding-block-start: 11px; }
+.welcome-intro-footer { align-items: center; justify-content: space-between; padding: 13px 22px; }
+.welcome-intro-footer { flex-wrap: wrap; }
 .account-profile-banner.is-editing > .image-picker[data-layout="banner"][data-presentation="profile"] { position: absolute; inset: 0; display: block; overflow: hidden; border: 1px solid var(--border); border-radius: inherit; background: var(--muted); }
 .account-profile-banner.is-editing > .image-picker[data-layout="banner"] .image-picker-preview { position: absolute; inset: 0; display: grid; width: 100%; min-width: 0; height: 100%; border: 0; border-radius: inherit; background: var(--muted); }
 .account-profile-banner.is-editing > .image-picker[data-layout="banner"] .image-picker-controls { position: absolute; z-index: 3; top: 12px; right: 12px; display: grid; justify-items: end; gap: 0; }
@@ -759,6 +776,11 @@
 .admin-resource-copy p { display: -webkit-box; overflow: hidden; margin: 0; font-size: 10px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .admin-resource-copy > span { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .admin-submitter { display: inline-flex; max-width: 145px; align-items: center; gap: 7px; color: var(--foreground); font-weight: 550; text-decoration: none; }
+.admin-submitter-cell { display: grid; justify-items: start; gap: 8px; }
+.admin-submitter-socials { display: flex; flex-wrap: wrap; gap: 5px; }
+.admin-submitter-social-link { display: inline-flex; min-height: 26px; align-items: center; gap: 5px; padding: 3px 7px; border: 1px solid var(--border); border-radius: 9999px; color: var(--foreground); font-size: 11px; line-height: 16px; text-decoration: none; }
+.admin-submitter-social-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.admin-submitter-social-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .admin-submitter:hover { text-decoration: underline; text-underline-offset: 2px; }
 .admin-submitter-avatar { display: grid; width: 25px; height: 25px; flex: 0 0 25px; place-items: center; overflow: hidden; border-radius: 50%; color: var(--foreground); background: var(--muted); font-size: 10px; }
 .admin-submitter-avatar img { width: 100%; height: 100%; object-fit: cover; }

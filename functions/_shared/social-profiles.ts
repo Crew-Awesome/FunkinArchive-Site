@@ -17,8 +17,7 @@ export async function getSocialProfileLinks(db: D1Database, userId: string): Pro
     WHERE userId = ? AND providerId IN ('github', 'discord')
   `).bind(userId).all<LinkedSocialAccount>()
 
-  const links: SocialProfileLink[] = []
-  for (const account of results) {
+  const links = await Promise.all(results.map(async (account): Promise<SocialProfileLink[]> => {
     if (account.providerId === "github" && account.accessToken) {
       try {
         const response = await fetch("https://api.github.com/user", {
@@ -32,12 +31,13 @@ export async function getSocialProfileLinks(db: D1Database, userId: string): Pro
         if (response.ok) {
           const profile = await response.json() as { login?: unknown }
           if (typeof profile.login === "string" && /^[A-Za-z0-9-]{1,39}$/.test(profile.login)) {
-            links.push({ provider: "github", label: profile.login, href: `https://github.com/${encodeURIComponent(profile.login)}` })
+            return [{ provider: "github", label: profile.login, href: `https://github.com/${encodeURIComponent(profile.login)}` }]
           }
         }
       } catch {
                                                                                                  
       }
+      return []
     }
     if (account.providerId === "discord" && /^\d{17,20}$/.test(account.accountId)) {
       let label = "Discord"
@@ -58,8 +58,9 @@ export async function getSocialProfileLinks(db: D1Database, userId: string): Pro
                                                                                             
         }
       }
-      links.push({ provider: "discord", label, href: `https://discord.com/users/${account.accountId}` })
+      return [{ provider: "discord", label, href: `https://discord.com/users/${account.accountId}` }]
     }
-  }
-  return links.sort((left, right) => left.provider.localeCompare(right.provider))
+    return []
+  }))
+  return links.flat().sort((left, right) => left.provider.localeCompare(right.provider))
 }

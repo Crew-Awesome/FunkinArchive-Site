@@ -5,6 +5,7 @@ import {
   FilePlus2,
   FolderOpen,
   Gamepad2,
+  Info,
   ShieldCheck,
   LogIn,
   LogOut,
@@ -17,6 +18,8 @@ import {
 } from "lucide-react"
 import { BrowsePage } from "@/components/browse-page"
 import { ResourceDetailsPage } from "@/components/resource-details-page"
+import { FirstVisitIntro } from "@/components/first-visit-intro"
+import { openWelcomeIntro } from "@/lib/welcome-intro"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { adminNavigationPreferenceEvent, adminNavigationPreferenceKey, readAdminNavigationPreference } from "@/lib/admin-navigation-preference"
@@ -184,6 +187,9 @@ function NavItems({ onNavigate, compact = false }: { onNavigate?: () => void; co
             <Icon size={18} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span>
           </NavLink>
         ))}
+        <button type="button" className="nav-link" title={compact ? "About & rules" : undefined} aria-label={compact ? "About & rules" : undefined} onClick={() => { onNavigate?.(); openWelcomeIntro() }}>
+          <Info size={18} strokeWidth={1.8} aria-hidden="true" /><span>About &amp; rules</span>
+        </button>
         {isAdmin && !hideAdminPages && <NavLink to="/admin" onClick={onNavigate} title={compact ? "Admin" : undefined} aria-label={compact ? "Admin" : undefined} className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}>
           <ShieldCheck size={18} strokeWidth={1.8} aria-hidden="true" /><span>Admin</span>
         </NavLink>}
@@ -300,5 +306,5 @@ function AppRoutes({ scheme, onToggleScheme }: { scheme: ColorScheme; onToggleSc
 
 export default function App() {
   const { scheme, toggleScheme } = useColorScheme()
-  return <BrowserRouter><AppRoutes scheme={scheme} onToggleScheme={toggleScheme} /></BrowserRouter>
+  return <BrowserRouter><AppRoutes scheme={scheme} onToggleScheme={toggleScheme} /><FirstVisitIntro /></BrowserRouter>
 }

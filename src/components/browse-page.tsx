@@ -91,9 +91,13 @@ function BrowseFilters({ facets, type, minRating, onTypeChange, onRatingChange }
   onTypeChange: (value: string) => void
   onRatingChange: (value: string) => void
 }) {
+  const availableTypes = [...new Set([
+    ...facets.types,
+    ...(type !== "all" ? [type] : []),
+  ])]
   return (
     <div className="filter-selects">
-      <SelectField label="Type" value={type} options={facets.types} onChange={onTypeChange} typeOptions />
+      <SelectField label="Type" value={type} options={availableTypes} onChange={onTypeChange} typeOptions />
       <StarRatingFilter value={minRating === "all" ? null : Number(minRating)} onChange={(value) => onRatingChange(value == null ? "all" : String(value))} />
     </div>
   )
@@ -237,20 +241,22 @@ export function BrowsePage() {
     return () => observer.disconnect()
   }, [activeError, data, loadMore, loading, moreError])
 
-  const updateParam = (key: string, value: string) => {
-    const next = new URLSearchParams(params)
+  const updateParam = (key: string, value: string) => setParams((current) => {
+    const next = new URLSearchParams(current)
     if (value && value !== "all" && !(key === "sort" && value === "updated")) next.set(key, value)
     else next.delete(key)
     next.delete("page")
-    setParams(next, { replace: true })
-  }
+    return next
+  }, { replace: true })
   const updateType = (value: string) => {
-    const next = new URLSearchParams(params)
-    next.delete("category")
-    next.delete("fileType")
-    if (value && value !== "all") next.set("type", value)
-    else next.delete("type")
-    setParams(next, { replace: true })
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete("category")
+      next.delete("fileType")
+      if (value && value !== "all") next.set("type", value)
+      else next.delete("type")
+      return next
+    }, { replace: true })
   }
   const updateRating = (value: string) => updateParam("minRating", value)
   const resetFilters = () => setParams(new URLSearchParams(), { replace: true })
@@ -313,7 +319,6 @@ export function BrowsePage() {
               </SelectContent>
             </Select>
           </div>
-          {activeFilterCount > 0 && <Button className="desktop-reset" variant="ghost" size="sm" onClick={resetFilters}>Clear filters</Button>}
         </div>
       </section>
       </div>
