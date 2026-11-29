@@ -4,7 +4,6 @@ import {
   AlertCircle,
   FilePlus2,
   FolderOpen,
-  Gamepad2,
   Info,
   ShieldCheck,
   LogIn,
@@ -103,7 +102,6 @@ function useColorScheme() {
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="brand" aria-label="FunkinArchive home">
-      <span className="brand-mark" aria-hidden="true"><Gamepad2 size={19} strokeWidth={1.8} /></span>
       {!compact && <span className="brand-name">FunkinArchive</span>}
     </Link>
   )
@@ -255,7 +253,7 @@ function MobileNavigation() {
         </SheetContent>
       </Sheet>
       {title && <span className="mobile-page-name">{title}</span>}
-      <Brand compact />
+      <Brand />
     </header>
   )
 }

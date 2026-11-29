@@ -153,9 +153,7 @@
 .app-sidebar { position: sticky; top: 0; display: flex; width: 248px; height: 100dvh; flex: 0 0 auto; flex-direction: column; border-right: 1px solid var(--border); background: var(--sidebar); transition: width 220ms cubic-bezier(.23, 1, .32, 1); }
 .app-sidebar.is-collapsed { width: 68px; }
 .sidebar-brand-row { position: relative; display: flex; min-height: 68px; align-items: center; justify-content: space-between; overflow: hidden; padding: 0 14px; border-bottom: 1px solid var(--border); }
-.brand { display: inline-flex; min-width: 0; align-items: center; gap: 10px; font-size: 14px; font-weight: 650; letter-spacing: -.025em; }
-.brand-mark { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 1px solid var(--border); border-radius: 9px; color: var(--foreground); background: var(--background); }
-.app-sidebar .brand-mark { display: none; }
+.brand { display: inline-flex; min-width: 0; align-items: center; font-size: 14px; font-weight: 650; letter-spacing: -.025em; }
 .brand-name { overflow: hidden; opacity: 1; text-overflow: ellipsis; white-space: nowrap; transition: opacity 140ms ease, transform 180ms ease; }
 .collapse-sidebar { width: 30px; height: 30px; }
 .sidebar-content { display: flex; flex: 1; flex-direction: column; overflow: hidden; padding: 24px 12px; }
