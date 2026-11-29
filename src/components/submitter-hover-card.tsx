@@ -2,17 +2,32 @@ import { useEffect, useRef, useState, type ReactNode, type FocusEvent } from "re
 import type { PublicProfilePreview } from "@/data/resources"
 import { fetchPublicProfilePreview } from "@/data/public-profile-api"
 
-const profilePreviewCache = new Map<string, PublicProfilePreview>()
+const profilePreviewCacheMaxEntries = 100
+const profilePreviewCacheTtlMs = 60_000
+const profilePreviewCache = new Map<string, { profile: PublicProfilePreview; fetchedAt: number }>()
 const profilePreviewRequests = new Map<string, Promise<PublicProfilePreview>>()
 
 function getProfilePreview(userId: string) {
   const cached = profilePreviewCache.get(userId)
-  if (cached) return Promise.resolve(cached)
+  if (cached && Date.now() - cached.fetchedAt < profilePreviewCacheTtlMs) {
+    profilePreviewCache.delete(userId)
+    profilePreviewCache.set(userId, cached)
+    return Promise.resolve(cached.profile)
+  }
+  if (cached) profilePreviewCache.delete(userId)
   const pending = profilePreviewRequests.get(userId)
   if (pending) return pending
 
   const request = fetchPublicProfilePreview(userId)
-    .then((profile) => { profilePreviewCache.set(userId, profile); return profile })
+    .then((profile) => {
+      while (profilePreviewCache.size >= profilePreviewCacheMaxEntries) {
+        const oldestUserId = profilePreviewCache.keys().next().value
+        if (oldestUserId === undefined) break
+        profilePreviewCache.delete(oldestUserId)
+      }
+      profilePreviewCache.set(userId, { profile, fetchedAt: Date.now() })
+      return profile
+    })
     .finally(() => { profilePreviewRequests.delete(userId) })
   profilePreviewRequests.set(userId, request)
   return request

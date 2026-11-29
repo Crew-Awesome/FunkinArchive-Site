@@ -6,7 +6,7 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
   if (!admin) return Response.json({ message: "Admin access is required." }, { status: 403 })
   const url = new URL(request.url)
   const query = (url.searchParams.get("q") ?? "").trim().slice(0, 120)
-  const page = Math.max(1, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1)
+  const page = Math.min(1_000_000, Math.max(1, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1))
   const pageSize = 20
   const where = query ? "WHERE instr(lower(coalesce(username, '')), lower(?)) > 0 OR instr(lower(name), lower(?)) > 0 OR instr(lower(email), lower(?)) > 0 OR instr(lower(id), lower(?)) > 0" : ""
   const bindings = query ? [query, query, query, query] : []
@@ -17,7 +17,7 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
       EXISTS (SELECT 1 FROM site_admins WHERE site_admins.user_id = "user".id) AS is_admin,
       (SELECT COUNT(*) FROM resources WHERE submitted_by_user_id = "user".id) AS resource_count,
       (SELECT COUNT(*) FROM resources WHERE submitted_by_user_id = "user".id AND (trim(status) = '' OR lower(trim(status)) IN ('accepted', 'approved'))) AS approved_count
-      FROM "user" ${where} ORDER BY "user".createdAt DESC LIMIT ? OFFSET ?`)
+      FROM "user" ${where} ORDER BY "user".createdAt DESC, "user".id ASC LIMIT ? OFFSET ?`)
       .bind(...bindings, pageSize, (page - 1) * pageSize).all<Record<string, unknown>>(),
   ])
   const ids = result.results.map((row) => String(row.id))

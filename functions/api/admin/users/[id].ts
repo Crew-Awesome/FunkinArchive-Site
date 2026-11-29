@@ -9,10 +9,12 @@ export const onRequestPatch: PagesFunction<AuthEnv> = async ({ request, env, par
   const admin = await getAdminUser(request, env, waitUntil)
   if (!admin) return Response.json({ message: "Admin access is required." }, { status: 403 })
   if (typeof params.id !== "string" || !params.id) return Response.json({ message: "User not found." }, { status: 404 })
-  let body: Record<string, unknown>
-  try { body = await request.json() as Record<string, unknown> } catch { return Response.json({ message: "User action could not be read." }, { status: 400 }) }
-  const action = body.action
-  const note = typeof body.note === "string" ? body.note.trim().slice(0, 1000) : ""
+  let body: unknown
+  try { body = await request.json() } catch { return Response.json({ message: "User action could not be read." }, { status: 400 }) }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ message: "User action is invalid." }, { status: 400 })
+  const input = body as Record<string, unknown>
+  const action = input.action
+  const note = typeof input.note === "string" ? input.note.trim().slice(0, 1000) : ""
   const target = await env.DB.prepare(`SELECT id, name, image, bio, banner,
     EXISTS (SELECT 1 FROM site_admins WHERE site_admins.user_id = "user".id) AS is_admin
     FROM "user" WHERE id = ?`).bind(params.id).first<{ id: string; name: string; image: string | null; bio: string; banner: string | null; is_admin: number }>()
@@ -21,7 +23,7 @@ export const onRequestPatch: PagesFunction<AuthEnv> = async ({ request, env, par
 
   const now = new Date().toISOString()
   if (typeof action === "string" && sanctions.has(action)) {
-    const duration = typeof body.duration === "string" ? body.duration : "7"
+    const duration = typeof input.duration === "string" ? input.duration : "7"
     if (!durations.has(duration)) return Response.json({ message: "Choose a valid restriction length." }, { status: 400 })
     if (note.length < 5) return Response.json({ message: "Add a short reason for this restriction." }, { status: 400 })
     const expiresAt = duration === "permanent" ? null : new Date(Date.now() + Number(duration) * 86_400_000).toISOString()
@@ -38,7 +40,7 @@ export const onRequestPatch: PagesFunction<AuthEnv> = async ({ request, env, par
   }
 
   if (action === "lift") {
-    const sanction = typeof body.sanction === "string" ? body.sanction : ""
+    const sanction = typeof input.sanction === "string" ? input.sanction : ""
     if (!sanctions.has(sanction)) return Response.json({ message: "Choose which restriction to lift." }, { status: 400 })
     const update = await env.DB.prepare(`UPDATE user_restrictions SET revoked_at = ?, revoked_by_user_id = ?, revoke_note = ?
       WHERE user_id = ? AND action = ? AND revoked_at IS NULL AND (expires_at IS NULL OR julianday(expires_at) > julianday('now'))`)

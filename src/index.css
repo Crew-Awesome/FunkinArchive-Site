@@ -160,10 +160,8 @@
 .sidebar-nav, .sidebar-account { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .sidebar-account { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--sidebar-border); }
 .nav-group-label { max-width: 100%; overflow: hidden; padding: 0 10px; margin: 0 0 7px; color: var(--muted-foreground); font-size: 11px; font-weight: 600; letter-spacing: .07em; text-overflow: clip; text-transform: uppercase; white-space: nowrap; transition: max-width 180ms ease, max-height 180ms ease, opacity 140ms ease, transform 180ms ease, margin 180ms ease, padding 180ms ease; }
-.nav-link { display: flex; width: 100%; min-width: 0; min-height: 38px; align-items: center; gap: 11px; overflow: hidden; padding: 0 10px; border-radius: 7px; color: var(--muted-foreground); font-size: 13px; transition: background-color .15s, color .15s; }
+.nav-link { display: flex; width: 100%; min-width: 0; min-height: 38px; align-items: center; gap: 11px; overflow: hidden; padding: 0 10px; border: 0; border-radius: 7px; color: var(--muted-foreground); background: transparent; font: inherit; font-size: 13px; line-height: 1.5; text-align: left; text-decoration: none; cursor: pointer; transition: background-color .15s, color .15s; }
 .nav-link span { min-width: 0; max-width: 150px; flex: 1 1 auto; overflow: hidden; opacity: 1; text-overflow: ellipsis; white-space: nowrap; transition: max-width 180ms ease, flex-basis 180ms ease, opacity 140ms ease, transform 180ms ease; }
-.sidebar-account button.nav-link { width: 100%; border: 0; text-align: left; background: transparent; cursor: pointer; }
-.sidebar-nav button.nav-link { width: 100%; border: 0; text-align: left; background: transparent; cursor: pointer; }
 .nav-link:hover { color: var(--foreground); background: var(--accent); }
 .nav-link.is-active { color: var(--foreground); background: var(--accent); font-weight: 550; }
 .sidebar-profile-link { display: flex; min-width: 0; min-height: 58px; align-items: center; gap: 10px; overflow: hidden; padding: 8px; border-radius: 8px; color: var(--sidebar-foreground); }
@@ -882,8 +880,7 @@
 .report-success p { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.55; }
 .admin-reports-header { align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .admin-reports-header > div:first-child { min-width: 0; }
-.admin-reports-header h1 { margin: 0; font-size: 28px; letter-spacing: -.035em; }
-.admin-reports-header p { margin: 5px 0 0; color: var(--muted-foreground); font-size: 13px; }
+.admin-reports-header p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
 .admin-reports-header > div:last-child { display: flex; gap: 8px; }
 .admin-reports-header > div:last-child button { min-height: 38px; }
 .admin-report-tabs { display: flex; gap: 7px; padding-bottom: 14px; border-bottom: 1px solid var(--border); overflow-x: auto; }
@@ -912,7 +909,8 @@
 
 @media (max-width: 720px) {
   .admin-reports-header { align-items: flex-start; flex-direction: column; }
-  .admin-reports-header h1 { font-size: 24px; }
+  .admin-report-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible; padding-bottom: 0; border-bottom: 0; }
+  .admin-report-tabs button { min-height: 42px; justify-content: center; }
   .admin-report-card { padding: 14px; }
   .admin-report-card > footer button { flex: 1 0 auto; }
 }
@@ -985,5 +983,22 @@
   .admin-review-topline { gap: 6px; }
   .admin-review-topline > button { min-height: 34px; gap: 5px; padding-inline: 8px; font-size: 11px; }
   .admin-review-topline > button svg { width: 14px; height: 14px; }
+}
+
+@media (pointer: coarse) {
+  .mobile-header [aria-label="Open navigation"] { min-width: 44px; min-height: 44px; }
+  .sidebar-nav .nav-link, .sidebar-account .nav-link, .sidebar-profile-link { min-height: 44px; }
+  .search-clear, .people-search button, .sort-direction, .mobile-filter-trigger, .profile-filter-trigger { min-width: 44px; min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar, .brand-name, .nav-group-label, .nav-link, .nav-link span, .sidebar-profile-copy,
+  .theme-switch-track, .theme-switch-thumb, .people-card, .resource-card-link,
+  .account-profile-banner.is-editing .image-picker[data-presentation="profile"] .image-picker-actions,
+  .image-picker-change-indicator,
+  .image-picker:is([data-presentation="profile"], [data-presentation="cover-editor"]) .image-picker-preview[data-has-image="true"]::after,
+  .submit-cover-picker .image-picker[data-presentation="cover-editor"] .image-picker-actions { transition: none; }
+  .people-card-link:hover .people-card, .resource-card-link:hover { transform: none; }
+  .admin-spin { animation: none; }
 }
 

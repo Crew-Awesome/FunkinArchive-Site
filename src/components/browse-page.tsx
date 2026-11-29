@@ -67,13 +67,19 @@ function ResourceCard({ resource }: { resource: ResourceListing }) {
 }
 
 function SelectField({ label, value, options, onChange, typeOptions = false, allLabel }: { label: string; value: string; options: string[]; onChange: (value: string) => void; typeOptions?: boolean; allLabel?: string }) {
+  const selectedLabel = value === "all"
+    ? allLabel ?? `All ${label.toLowerCase()}s`
+    : label === "Minimum rating"
+      ? `${value}${value === "5" ? " stars" : "+ stars"}`
+      : value
+
   return (
     <label className="filter-field">
       <span className="sr-only">{label}</span>
       <Select<string> value={value} onValueChange={(next) => { if (next) onChange(next) }}>
         <SelectTrigger aria-label={label}>
           {typeOptions && value !== "all" && <ResourceTypeIcon type={value} />}
-          <SelectValue />
+          <SelectValue>{selectedLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">{allLabel ?? `All ${label.toLowerCase()}s`}</SelectItem>
@@ -186,7 +192,7 @@ export function BrowsePage() {
           setError(cause instanceof Error ? cause.message : "An unexpected error occurred.")
         })
         .finally(() => { if (!controller.signal.aborted) setLoadedRequestKey(requestKey) })
-    }, query ? 250 : 0)
+    }, query ? 800 : 0)
     return () => {
       window.clearTimeout(timeout)
       controller.abort()
@@ -309,7 +315,7 @@ export function BrowsePage() {
               {ascendingSort ? <ArrowUpWideNarrow size={15} aria-hidden="true" /> : <ArrowDownWideNarrow size={15} aria-hidden="true" />}
             </Button>
             <Select value={sortBy} onValueChange={(value) => { if (value && value in sortDirections) updateParam("sort", sortDirections[value as keyof typeof sortDirections].descending) }}>
-            <SelectTrigger aria-label="Sort resources"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Sort resources"><SelectValue>{({ added: "Added", updated: "Updated", title: "Title", rating: "Rating", ratings: "Ratings" } as const)[sortBy]}</SelectValue></SelectTrigger>
               <SelectContent className="sort-menu">
                 <SelectItem value="added">Added</SelectItem>
                 <SelectItem value="updated">Updated</SelectItem>

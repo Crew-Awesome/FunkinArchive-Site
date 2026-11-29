@@ -1,7 +1,7 @@
 import { getAdminUser } from "../../_shared/admin"
 import type { AuthEnv } from "../../_shared/auth"
 import { toResource, type ResourceRow } from "../../_shared/resources"
-import { getSocialProfileLinks } from "../../_shared/social-profiles"
+import { getSocialProfileLinksForUsers } from "../../_shared/social-profiles"
 
 const statusConditions: Record<string, string> = {
   pending: "lower(trim(status)) = 'pending'",
@@ -15,7 +15,7 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
 
   const url = new URL(request.url)
   const status = url.searchParams.get("status") ?? "pending"
-  const condition = statusConditions[status]
+  const condition = Object.hasOwn(statusConditions, status) ? statusConditions[status] : undefined
   if (!condition) return Response.json({ message: "Choose a valid approval status." }, { status: 400 })
   const page = Math.max(1, Math.min(1_000_000, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1))
   const pageSize = 20
@@ -56,13 +56,16 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
     "lowest-rated": "CASE WHEN COALESCE(rating_summary.rating_count, 0) = 0 THEN 1 ELSE 0 END ASC, rating_summary.average_rating ASC, resources.created_at DESC",
     "most-rated": "COALESCE(rating_summary.rating_count, 0) DESC, COALESCE(rating_summary.average_rating, 0) DESC, resources.created_at DESC",
   }
-  const orderBy = orderByOptions[sort ?? "newest"] ?? orderByOptions.newest
+  const requestedSort = sort ?? "newest"
+  if (!Object.hasOwn(orderByOptions, requestedSort)) return Response.json({ message: "Choose a valid sort order." }, { status: 400 })
+  const orderBy = orderByOptions[requestedSort]
   const ratingJoin = `LEFT JOIN (
     SELECT resource_id, AVG(rating) AS average_rating, COUNT(*) AS rating_count
     FROM resource_ratings GROUP BY resource_id
   ) AS rating_summary ON rating_summary.resource_id = resources.id`
+  const countRatingJoin = minRating ? ratingJoin : ""
   const [count, counts, typeRows] = await Promise.all([
-    env.DB.prepare(`SELECT COUNT(*) AS total FROM resources LEFT JOIN "user" AS submitter ON resources.submitted_by_user_id = submitter.id ${ratingJoin} ${where}`).bind(...bindings).first<{ total: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM resources LEFT JOIN "user" AS submitter ON resources.submitted_by_user_id = submitter.id ${countRatingJoin} ${where}`).bind(...bindings).first<{ total: number }>(),
     env.DB.prepare(`SELECT
       SUM(CASE WHEN lower(trim(status)) = 'pending' THEN 1 ELSE 0 END) AS pending,
       SUM(CASE WHEN trim(status) = '' OR lower(trim(status)) IN ('accepted', 'approved') THEN 1 ELSE 0 END) AS accepted,
@@ -84,11 +87,11 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
     LEFT JOIN "user" AS submitter ON resources.submitted_by_user_id = submitter.id
     ${ratingJoin}
     ${where}
-    ORDER BY ${orderBy}
+    ORDER BY ${orderBy}, resources.id ASC
     LIMIT ? OFFSET ?`).bind(...bindings, pageSize, (currentPage - 1) * pageSize).all<ResourceRow>()
   const resources = result.results.map(toResource)
   const submitterIds = [...new Set(resources.flatMap((resource) => resource.submittedByUserId ? [resource.submittedByUserId] : []))]
-  const socialProfilesByUser = new Map(await Promise.all(submitterIds.map(async (userId) => [userId, await getSocialProfileLinks(env.DB, userId)] as const)))
+  const socialProfilesByUser = await getSocialProfileLinksForUsers(env.DB, submitterIds)
   return Response.json({
     resources: resources.map((resource) => ({
       ...resource,

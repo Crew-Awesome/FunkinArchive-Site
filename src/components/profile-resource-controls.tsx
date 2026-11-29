@@ -23,11 +23,13 @@ function ProfileSelect({ label, value, items, onChange }: {
   items: Array<[string, string]>
   onChange: (value: string) => void
 }) {
+  const selectedLabel = items.find(([itemValue]) => itemValue === value)?.[1] ?? value
+
   return (
     <label className="filter-field">
       <span className="sr-only">{label}</span>
       <Select value={value} onValueChange={(next) => { if (next) onChange(next) }}>
-        <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={label}><SelectValue>{selectedLabel}</SelectValue></SelectTrigger>
         <SelectContent>{items.map(([itemValue, itemLabel]) => <SelectItem key={itemValue} value={itemValue}>{itemLabel}</SelectItem>)}</SelectContent>
       </Select>
     </label>
@@ -67,7 +69,7 @@ export function ProfileResourceControls({
   useEffect(() => setSearchDraft(query), [query])
   useEffect(() => {
     if (searchDraft === query) return
-    const timeout = window.setTimeout(() => onQueryChange(searchDraft), 250)
+    const timeout = window.setTimeout(() => onQueryChange(searchDraft), 800)
     return () => window.clearTimeout(timeout)
   }, [onQueryChange, query, searchDraft])
 
@@ -107,7 +109,7 @@ export function ProfileResourceControls({
           <div className="sort-field">
             <span className="sr-only">Sort resources</span>
             <Select value={sort} onValueChange={(value) => { if (value) onChange("sort", value) }}>
-              <SelectTrigger aria-label="Sort resources"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Sort resources"><SelectValue>{sortOptions.find(([itemValue]) => itemValue === sort)?.[1] ?? sort}</SelectValue></SelectTrigger>
               <SelectContent className="sort-menu">{sortOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
             </Select>
           </div>

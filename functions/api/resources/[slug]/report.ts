@@ -1,6 +1,7 @@
 import { createAuth, type AuthEnv } from "../../../_shared/auth"
 import { publicResourceStatusCondition } from "../../../_shared/resources"
 import { userRestrictionResponse } from "../../../_shared/user-restrictions"
+import { parseHttpUrl } from "../../../_shared/http-url"
 
 const reasonCodes = new Set([
   "leaked_private_content",
@@ -29,13 +30,7 @@ function matchesImageSignature(bytes: Uint8Array, contentType: string) {
 }
 
 function validReplacementUrl(value: string) {
-  if (!value || value.length > 2048) return false
-  try {
-    const url = new URL(value)
-    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password
-  } catch {
-    return false
-  }
+  return parseHttpUrl(value) !== null
 }
 
 export const onRequestPost: PagesFunction<AuthEnv> = async ({ env, params, request, waitUntil }) => {

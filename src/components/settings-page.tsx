@@ -15,6 +15,7 @@ function formatAvailableAt(value: string) {
 
 export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; onToggleScheme: () => void }) {
   const { data, isPending } = authClient.useSession()
+  const userId = data?.user?.id
   const [linkedAccounts, setLinkedAccounts] = useState<Array<{ id: string; providerId: string; accountId: string }>>([])
   const [accountsLoading, setAccountsLoading] = useState(true)
   const [accountsBusy, setAccountsBusy] = useState<string>()
@@ -31,7 +32,7 @@ export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; 
   const [hideAdminPages, setHideAdminPages] = useState(false)
 
   useEffect(() => {
-    if (!data?.user) return
+    if (!userId) return
     let cancelled = false
     setAccountsLoading(true)
     void authClient.listAccounts()
@@ -47,12 +48,11 @@ export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; 
       })
       .finally(() => { if (!cancelled) setAccountsLoading(false) })
     return () => { cancelled = true }
-  }, [data?.user?.id])
+  }, [userId])
 
   useEffect(() => {
     setIsAdmin(false)
     setHideAdminPages(false)
-    const userId = data?.user?.id
     if (!userId) return
     const controller = new AbortController()
     fetch("/api/admin/check", { credentials: "same-origin", signal: controller.signal })
@@ -65,10 +65,10 @@ export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; 
       })
       .catch(() => { if (!controller.signal.aborted) setIsAdmin(false) })
     return () => controller.abort()
-  }, [data?.user?.id])
+  }, [userId])
 
   useEffect(() => {
-    if (!data?.user) return
+    if (!userId) return
     const controller = new AbortController()
     fetchAccountProfile(controller.signal)
       .then((profile) => {
@@ -83,7 +83,7 @@ export function SettingsPage({ scheme, onToggleScheme }: { scheme: ColorScheme; 
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [data?.user])
+  }, [userId])
 
   if (isPending) return <section className="settings-page" aria-busy="true"><p role="status">Loading settings…</p></section>
   if (!data?.user) return <Navigate to="/login" replace />

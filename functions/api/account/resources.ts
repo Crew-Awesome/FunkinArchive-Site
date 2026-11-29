@@ -3,6 +3,7 @@ import { accountImageKeyFromUrl } from "../../_shared/account-assets"
 import { toResource, type ResourceRow } from "../../_shared/resources"
 import { readModerationSettings } from "../../_shared/admin"
 import { userRestrictionResponse } from "../../_shared/user-restrictions"
+import { parseHttpUrl } from "../../_shared/http-url"
 
 const allowedResourceTypes = ["Chroms", "DWPs", "FLAs", "FLMs", "FLPs", "MIDIs", "SF2s", "Other"]
 
@@ -14,12 +15,7 @@ function optionalText(value: unknown): string | null {
 function optionalUrl(value: unknown): string | null | false {
   const text = optionalText(value)
   if (!text) return null
-  try {
-    const url = new URL(text)
-    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : false
-  } catch {
-    return false
-  }
+  return parseHttpUrl(text)?.toString() ?? false
 }
 
 export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitUntil }) => {
@@ -67,14 +63,17 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
     "highest-rated": "COALESCE(rating_summary.average_rating, 0) DESC, COALESCE(rating_summary.rating_count, 0) DESC, resources.created_at DESC",
     "most-rated": "COALESCE(rating_summary.rating_count, 0) DESC, COALESCE(rating_summary.average_rating, 0) DESC, resources.created_at DESC",
   }
-  const orderBy = orderByOptions[params.get("sort") ?? "updated"] ?? orderByOptions.updated
+  const requestedSort = params.get("sort") ?? "updated"
+  if (!Object.hasOwn(orderByOptions, requestedSort)) return Response.json({ message: "Choose a valid sort order." }, { status: 400 })
+  const orderBy = orderByOptions[requestedSort]
   const ratingJoin = `LEFT JOIN (
     SELECT resource_id, AVG(rating) AS average_rating, COUNT(*) AS rating_count
     FROM resource_ratings GROUP BY resource_id
   ) AS rating_summary ON rating_summary.resource_id = resources.id`
+  const countRatingJoin = minRating ? ratingJoin : ""
 
   const [count, typeRows] = await Promise.all([
-    env.DB.prepare(`SELECT COUNT(*) AS total FROM resources ${ratingJoin} ${where}`)
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM resources ${countRatingJoin} ${where}`)
       .bind(...bindings)
       .first<{ total: number }>(),
     env.DB.prepare(`
@@ -97,7 +96,7 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
     LEFT JOIN "user" AS submitter ON resources.submitted_by_user_id = submitter.id
     ${ratingJoin}
     ${where}
-    ORDER BY ${orderBy}
+    ORDER BY ${orderBy}, resources.id ASC
     LIMIT ? OFFSET ?
   `).bind(...bindings, pageSize, (page - 1) * pageSize).all<ResourceRow>()
 

@@ -87,7 +87,7 @@ export function ResourceDetailsPage() {
 
   return (
     <div className="resource-details-page">
-      <Button className="details-back" variant="ghost" size="sm" render={<Link to="/" />}><ArrowLeft size={15} />Back to Browse</Button>
+      <Button className="details-back" variant="ghost" size="sm" nativeButton={false} render={<Link to="/" />}><ArrowLeft size={15} />Back to Browse</Button>
       {loading ? (
         <div className="details-loading" role="status">Loading resource…</div>
       ) : activeError ? (
@@ -102,7 +102,7 @@ export function ResourceDetailsPage() {
             <div className="details-heading">
               <h1>{resource.title}</h1>
               {reviewOnly && <Badge variant="secondary">{resource.status.trim().toLowerCase() === "pending" ? "Needs review" : "Not published"}</Badge>}
-              {resource.submittedByUserId === authData?.user?.id && <Button variant="outline" size="sm" render={<Link to={`/resources/${encodeURIComponent(resource.slug)}/edit`} />}><Pencil size={14} />Edit</Button>}
+              {resource.submittedByUserId === authData?.user?.id && <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/resources/${encodeURIComponent(resource.slug)}/edit`} />}><Pencil size={14} />Edit</Button>}
             </div>
             {resource.description && <p className="details-description">{resource.description}</p>}
             {!reviewOnly && <section className="details-rating" aria-label="Resource rating">
@@ -118,7 +118,7 @@ export function ResourceDetailsPage() {
                       <StarRatingInput value={rating.userRating} disabled={ratingPending} onChange={(value) => { void submitRating(value) }} />
                       {rating.userRating != null && <Button variant="ghost" size="sm" disabled={ratingPending} onClick={() => { void removeRating() }}>Clear</Button>}
                     </div>
-                  : !authPending && !authData?.user && <Button variant="outline" size="sm" render={<Link to="/login" />}>Log in to rate</Button>}
+                  : !authPending && !authData?.user && <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/login" />}>Log in to rate</Button>}
               </div>
               {ratingError && <p className="details-rating-error" role="alert">{ratingError}</p>}
             </section>}
@@ -136,6 +136,7 @@ export function ResourceDetailsPage() {
                 ) : resource.submittedBy}
               </dd></div>
               {resource.fromMod && <div><dt>From Mod</dt><dd>{resource.fromMod}</dd></div>}
+              <div><dt>Version</dt><dd>{resource.version.trim() || "Not specified"}</dd></div>
               <div><dt>Original By</dt><dd>{resource.originalBy || "Not listed"}</dd></div>
               {resource.recreationBy?.trim() && resource.recreationBy.trim().toLowerCase() !== "not listed" && <div><dt>Recreation By</dt><dd>{resource.recreationBy}</dd></div>}
               <div><dt>Created At</dt><dd><time dateTime={resource.createdAt}>{formatDate(resource.createdAt)}</time></dd></div>
@@ -143,9 +144,9 @@ export function ResourceDetailsPage() {
             </dl>
             {resource.tags.length > 0 && <div className="details-tags" aria-label="Tags">{resource.tags.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
             <div className="details-actions">
-              {resource.downloadUrl ? <Button render={<a href={resource.downloadUrl} download={!resource.downloadUrl.startsWith("http")} target={resource.downloadUrl.startsWith("http") ? "_blank" : undefined} rel={resource.downloadUrl.startsWith("http") ? "noreferrer" : undefined} />}><Download size={15} />Download resource</Button> : resource.alternateDownloads.length === 0 && <p>Download not provided.</p>}
-              {resource.alternateDownloads.map((url, index) => <Button key={url} variant="outline" render={<a href={url} target="_blank" rel="noreferrer" />}><Download size={15} />Alternative download {index + 1}</Button>)}
-              {!reviewOnly && (authData?.user ? <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}><Flag size={15} />Report an issue</Button> : !authPending && <Button variant="ghost" size="sm" render={<Link to="/login" />}><Flag size={15} />Log in to report</Button>)}
+              {resource.downloadUrl ? <Button nativeButton={false} render={<a href={resource.downloadUrl} download={!resource.downloadUrl.startsWith("http")} target={resource.downloadUrl.startsWith("http") ? "_blank" : undefined} rel={resource.downloadUrl.startsWith("http") ? "noreferrer" : undefined} />}><Download size={15} />Download resource</Button> : resource.alternateDownloads.length === 0 && <p>Download not provided.</p>}
+              {resource.alternateDownloads.map((url, index) => <Button key={url} variant="outline" nativeButton={false} render={<a href={url} target="_blank" rel="noreferrer" />}><Download size={15} />Alternative download {index + 1}</Button>)}
+              {!reviewOnly && (authData?.user ? <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}><Flag size={15} />Report an issue</Button> : !authPending && <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/login" />}><Flag size={15} />Log in to report</Button>)}
             </div>
           </div>
           <ResourceReportDialog resource={resource} open={reportOpen} onOpenChange={setReportOpen} />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ImageOff, Search, UserRound, X } from "lucide-react"
+import { AlertCircle, ImageOff, Search, UserRound, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -80,7 +80,7 @@ export function PeoplePage() {
           setError(cause instanceof Error ? cause.message : "People could not be loaded. Try again.")
         })
         .finally(() => { if (!controller.signal.aborted) setLoadedRequestKey(requestKey) })
-    }, query ? 250 : 0)
+    }, query ? 800 : 0)
     return () => {
       window.clearTimeout(timeout)
       controller.abort()
@@ -153,14 +153,14 @@ export function PeoplePage() {
         <label className="people-sort">
           <span className="sr-only">Sort people</span>
           <Select value={sort} onValueChange={(value) => { if (value) updateParam("sort", value) }}>
-            <SelectTrigger aria-label="Sort people"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Sort people"><SelectValue>{({ all: "All people", contributors: "Most resources", recent: "Recently active" } as const)[sort]}</SelectValue></SelectTrigger>
             <SelectContent><SelectItem value="all">All people</SelectItem><SelectItem value="contributors">Most resources</SelectItem><SelectItem value="recent">Recently active</SelectItem></SelectContent>
           </Select>
         </label>
       </div>
 
       <section className="people-results" aria-label="People" aria-busy={loading || loadingMore}>
-        {loading ? <PeopleSkeleton /> : activeError ? <div className="people-state" role="alert"><p>{activeError}</p><Button variant="outline" size="sm" onClick={() => setRetryCount((count) => count + 1)}>Retry</Button></div> : people.length ? <>
+        {loading ? <PeopleSkeleton /> : activeError ? <div className="people-state" role="alert"><div className="people-empty-mark" aria-hidden="true"><AlertCircle size={20} /></div><h2>Couldn’t load people</h2><p>{activeError}</p><Button variant="outline" size="sm" onClick={() => setRetryCount((count) => count + 1)}>Retry</Button></div> : people.length ? <>
           <ul className="people-grid" aria-label="People">
             {people.map((person) => <PersonCard key={person.id} person={person} />)}
           </ul>

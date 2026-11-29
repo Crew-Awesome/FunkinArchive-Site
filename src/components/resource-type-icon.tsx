@@ -12,7 +12,7 @@ const resourceTypeIconPaths: Record<string, string> = {
 }
 
 export function ResourceTypeIcon({ type }: { type: string }) {
-  const icon = resourceTypeIconPaths[type] ?? resourceTypeIconPaths.Other
+  const icon = Object.hasOwn(resourceTypeIconPaths, type) ? resourceTypeIconPaths[type] : resourceTypeIconPaths.Other
   const style = { maskImage: `url("${icon}")`, WebkitMaskImage: `url("${icon}")` } as CSSProperties
 
   return <span className="resource-type-icon" style={style} aria-hidden="true" />

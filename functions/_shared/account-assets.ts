@@ -1,4 +1,9 @@
 const assetOrigin = "https://funkin-archive.invalid"
+const accountImageKeyPattern = /^account-images\/[^/]+\/[\da-f-]{36}\.(?:jpg|png|webp)$/
+
+export function isAccountImageKey(value: string): boolean {
+  return accountImageKeyPattern.test(value)
+}
 
 export function accountImageKey(userId: string): string {
   return `account-images/${encodeURIComponent(userId)}/${crypto.randomUUID()}`
@@ -18,8 +23,7 @@ export function accountImageKeyFromUrl(value: string, userId: string): string | 
     const prefix = `account-images/${encodeURIComponent(userId)}/`
     if (!key?.startsWith(prefix)) return null
 
-    const filename = key.slice(prefix.length)
-    return /^[\da-f-]{36}\.(?:jpg|png|webp)$/.test(filename) ? key : null
+    return isAccountImageKey(key) ? key : null
   } catch {
     return null
   }

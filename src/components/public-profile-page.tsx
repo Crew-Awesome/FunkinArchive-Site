@@ -86,7 +86,7 @@ export function PublicProfilePage() {
           setError(cause instanceof Error ? cause.message : "The profile could not be loaded.")
         })
         .finally(() => { if (!controller.signal.aborted) setLoadedRequestKey(requestKey) })
-    }, query ? 250 : 0)
+    }, query.trim() ? 800 : 0)
     return () => {
       window.clearTimeout(timeout)
       controller.abort()
@@ -158,7 +158,7 @@ export function PublicProfilePage() {
   if (loading && !profile) return <div className="public-profile-page" aria-busy="true"><p role="status">Loading profile…</p></div>
   if (ownProfile && authData?.user) return <AccountContent key={authData.user.id} user={authData.user} />
   if (activeError || !profile) {
-    return <div className="public-profile-page"><section className="details-message" role="status"><h1>Profile unavailable</h1><p>{activeError ?? "This profile could not be found."}</p><Button variant="outline" render={<Link to="/" />}>Back to Browse</Button></section></div>
+    return <div className="public-profile-page"><section className="details-message" role="status"><h1>Profile unavailable</h1><p>{activeError ?? "This profile could not be found."}</p><Button variant="outline" nativeButton={false} render={<Link to="/" />}>Back to Browse</Button></section></div>
   }
 
   const noResults = profile.total === 0 && (query.trim().length > 0 || type !== "all" || minRating !== "all")

@@ -138,6 +138,7 @@ export function AccountContent({ user }: { user: AccountUser }) {
   resourceParams.delete("page")
   resourceParams.delete("limit")
   const resourceQueryString = resourceParams.toString()
+  const resourceQuery = resourceParams.get("q") ?? ""
   const [profileName, setProfileName] = useState(user.name ?? "")
   const [profileImage, setProfileImage] = useState<string | null>(user.image ?? null)
   const [displayName, setDisplayName] = useState(user.name ?? "")
@@ -253,7 +254,7 @@ export function AccountContent({ user }: { user: AccountUser }) {
           setResourcesLoading(false)
           setLoadedResourcesKey(resourceRequestKey)
         }
-      }) }, params.get("q") ? 250 : 0)
+      }) }, resourceQuery ? 800 : 0)
     return () => {
       window.clearTimeout(timeout)
       controller.abort()
@@ -261,7 +262,7 @@ export function AccountContent({ user }: { user: AccountUser }) {
       loadMoreControllerRef.current = null
       loadingMoreRef.current = false
     }
-  }, [user.id, resourceQueryString, resourceRequestKey])
+  }, [user.id, resourceQuery, resourceQueryString, resourceRequestKey])
 
   const loadMore = useCallback(async () => {
     if (!resourcePage || resourcesLoading || loadingMoreRef.current || resourcePage.page >= resourcePage.pageCount) return

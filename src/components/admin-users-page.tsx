@@ -31,7 +31,7 @@ export function AdminUsersPage() {
   const [reload, setReload] = useState(0)
 
   useEffect(() => { document.title = "Users - Admin - FunkinArchive"; return () => { document.title = "Browse - FunkinArchive" } }, [])
-  useEffect(() => { const timeout = window.setTimeout(() => setSearch(query.trim()), 220); return () => window.clearTimeout(timeout) }, [query])
+  useEffect(() => { const trimmedQuery = query.trim(); const timeout = window.setTimeout(() => setSearch(trimmedQuery), trimmedQuery ? 800 : 0); return () => window.clearTimeout(timeout) }, [query])
   useEffect(() => {
     let active = true
     void (async () => {
@@ -49,7 +49,7 @@ export function AdminUsersPage() {
         if (!response.ok) throw new Error(await readError(response))
         const result = await response.json() as UsersResult
         if (active) setData(result)
-      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Users could not be loaded.") }
+      } catch (cause) { if (active) setError(cause instanceof SyntaxError ? "Users couldn’t be loaded. Try again." : cause instanceof Error ? cause.message : "Users could not be loaded.") }
       finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
@@ -75,7 +75,7 @@ export function AdminUsersPage() {
     finally { setBusyId("") }
   }
 
-  if (authorized === false && !loading) return <section className="admin-page"><AdminNavigation /><div className="admin-access-message"><ShieldCheck size={22} aria-hidden="true" /><h1>Admin access required</h1><p>This page is available to site administrators.</p><Button variant="outline" render={<Link to="/" />}>Back to Browse</Button></div></section>
+  if (authorized === false && !loading) return <section className="admin-page"><AdminNavigation /><div className="admin-access-message"><ShieldCheck size={22} aria-hidden="true" /><h1>Admin access required</h1><p>This page is available to site administrators.</p><Button variant="outline" nativeButton={false} render={<Link to="/" />}>Back to Browse</Button></div></section>
 
   return <section className="admin-page admin-users-page">
     <AdminNavigation />
@@ -91,7 +91,7 @@ export function AdminUsersPage() {
         <header className="admin-user-card-header">
           <span className="admin-user-avatar" aria-hidden="true">{user.image ? <img src={user.image} alt="" /> : <CircleUserRound size={23} />}</span>
           <div className="admin-user-identity"><h2>{user.name}{user.username && <span>@{user.username}</span>}</h2><p>{user.email}</p><div className="admin-user-meta"><span>Joined {displayDate(user.createdAt)}</span><span><strong>{user.approvedCount}</strong> approved</span><span><strong>{user.resourceCount}</strong> submissions</span></div></div>
-          {user.isAdmin ? <span className="admin-user-badge"><ShieldCheck size={14} />Admin</span> : user.username && <Button variant="ghost" size="sm" render={<Link to={`/users/${encodeURIComponent(user.username)}`} />}>View profile</Button>}
+          {user.isAdmin ? <span className="admin-user-badge"><ShieldCheck size={14} />Admin</span> : user.username && <Button variant="ghost" size="sm" nativeButton={false} render={<Link to={`/users/${encodeURIComponent(user.username)}`} />}>View profile</Button>}
         </header>
         {user.isAdmin ? <p className="admin-user-admin-note">Site admins are exempt from user restrictions.</p> : <>
           {user.restrictions.length > 0 && <section className="admin-user-restrictions" aria-label="Active restrictions"><h3>Active restrictions</h3>{user.restrictions.map((restriction) => <div className="admin-user-restriction" key={restriction.id}><div><strong>{sanctionLabels[restriction.action as Sanction] ?? restriction.action}</strong><span>{restriction.reason} · {restriction.expires_at ? `until ${displayDate(restriction.expires_at)}` : "permanent"}</span></div><Button size="sm" variant="outline" disabled={busy} onClick={() => { void act(user, "lift", { sanction: restriction.action }) }}>Lift</Button></div>)}</section>}
@@ -107,7 +107,7 @@ export function AdminUsersPage() {
           {user.actions.length > 0 && <details className="admin-user-history"><summary>Recent admin actions</summary><ul>{user.actions.map((entry) => <li key={entry.id}><span>{actionLabels[entry.action] ?? entry.action}{entry.note ? ` · ${entry.note}` : ""}</span><small>{displayDate(entry.created_at)}{entry.admin_username ? ` · @${entry.admin_username}` : ""}</small></li>)}</ul></details>}
         </>}
       </article>
-    })}</div> : <div className="admin-empty"><span><Check size={18} aria-hidden="true" /></span><h3>{search ? "No users match this search" : "No user accounts yet"}</h3></div>}
+    })}</div> : data ? <div className="admin-empty"><span><Check size={18} aria-hidden="true" /></span><h3>{search ? "No users match this search" : "No user accounts yet"}</h3></div> : null}
     {!loading && data && data.pageCount > 1 && <nav className="admin-pagination" aria-label="User pages"><span>{data.total} accounts · Page {data.page} of {data.pageCount}</span><div><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}><ArrowUp size={14} />Newer</Button><Button variant="outline" size="sm" disabled={page >= data.pageCount} onClick={() => setPage((value) => value + 1)}>Older<ArrowDown size={14} /></Button></div></nav>}
   </section>
 }

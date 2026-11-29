@@ -2,6 +2,7 @@ import { createAuth, type AuthEnv } from "../../../_shared/auth"
 import { accountImageKeyFromUrl } from "../../../_shared/account-assets"
 import { toResource, type ResourceRow } from "../../../_shared/resources"
 import { userRestrictionResponse } from "../../../_shared/user-restrictions"
+import { parseHttpUrl } from "../../../_shared/http-url"
 
 const allowedResourceTypes = ["Chroms", "DWPs", "FLAs", "FLMs", "FLPs", "MIDIs", "SF2s", "Other"]
 
@@ -13,12 +14,7 @@ function optionalText(value: unknown): string | null {
 function optionalUrl(value: unknown): string | null | false {
   const text = optionalText(value)
   if (!text) return null
-  try {
-    const url = new URL(text)
-    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : false
-  } catch {
-    return false
-  }
+  return parseHttpUrl(text)?.toString() ?? false
 }
 
 async function getOwnedResource(slug: unknown, userId: string, env: Env) {
@@ -154,6 +150,8 @@ export const onRequestDelete: PagesFunction<AuthEnv> = async ({ request, env, pa
   }
   const session = await requireSession(request, env, waitUntil)
   if (!session) return Response.json({ message: "Log in to delete a resource." }, { status: 401 })
+  const restriction = await userRestrictionResponse(env.DB, session.user.id, "submit")
+  if (restriction) return restriction
   const row = await getOwnedResource(params.slug, session.user.id, env)
   if (!row) return Response.json({ message: "That resource was not found in your submissions." }, { status: 404 })
 

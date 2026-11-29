@@ -66,13 +66,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     "most-rated": "COALESCE(rating_summary.rating_count, 0) DESC, COALESCE(rating_summary.average_rating, 0) DESC, resources.created_at DESC",
     "fewest-ratings": "COALESCE(rating_summary.rating_count, 0) ASC, COALESCE(rating_summary.average_rating, 0) ASC, resources.created_at DESC",
   }
-  const orderBy = orderByOptions[sort ?? "updated"] ?? orderByOptions.updated
+  const requestedSort = sort ?? "updated"
+  if (!Object.hasOwn(orderByOptions, requestedSort)) return Response.json({ error: "Choose a valid sort order." }, { status: 400 })
+  const orderBy = orderByOptions[requestedSort]
   const ratingJoin = `LEFT JOIN (
     SELECT resource_id, AVG(rating) AS average_rating, COUNT(*) AS rating_count
     FROM resource_ratings GROUP BY resource_id
   ) AS rating_summary ON rating_summary.resource_id = resources.id`
+  const countRatingJoin = minRating ? ratingJoin : ""
   const [count, facets] = await Promise.all([
-    env.DB.prepare(`SELECT COUNT(*) AS total FROM resources ${ratingJoin} ${where}`).bind(...bindings).first<{ total: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM resources ${countRatingJoin} ${where}`).bind(...bindings).first<{ total: number }>(),
     loadFacets(env.DB),
   ])
 
@@ -88,7 +91,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     LEFT JOIN "user" AS submitter ON resources.submitted_by_user_id = submitter.id
     ${ratingJoin}
     ${where}
-    ORDER BY ${orderBy}
+    ORDER BY ${orderBy}, resources.id ASC
     LIMIT ? OFFSET ?
   `).bind(...bindings, pageSize, offset).all<ResourceRow>()
 

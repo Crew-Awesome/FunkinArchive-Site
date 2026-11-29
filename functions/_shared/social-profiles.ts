@@ -5,18 +5,14 @@ export interface SocialProfileLink {
 }
 
 interface LinkedSocialAccount {
+  userId?: string
   accountId: string
   providerId: string
   accessToken: string | null
 }
 
-export async function getSocialProfileLinks(db: D1Database, userId: string): Promise<SocialProfileLink[]> {
-  const { results } = await db.prepare(`
-    SELECT accountId, providerId, accessToken
-    FROM "account"
-    WHERE userId = ? AND providerId IN ('github', 'discord')
-  `).bind(userId).all<LinkedSocialAccount>()
-
+async function resolveSocialAccounts(results: LinkedSocialAccount[]): Promise<Map<string, SocialProfileLink[]>> {
+  const linksByUser = new Map<string, SocialProfileLink[]>()
   const links = await Promise.all(results.map(async (account): Promise<SocialProfileLink[]> => {
     if (account.providerId === "github" && account.accessToken) {
       try {
@@ -62,5 +58,34 @@ export async function getSocialProfileLinks(db: D1Database, userId: string): Pro
     }
     return []
   }))
-  return links.flat().sort((left, right) => left.provider.localeCompare(right.provider))
+  for (const [index, account] of results.entries()) {
+    if (!account.userId) continue
+    linksByUser.set(account.userId, [...(linksByUser.get(account.userId) ?? []), ...links[index]])
+  }
+  for (const [userId, userLinks] of linksByUser) {
+    linksByUser.set(userId, userLinks.sort((left, right) => left.provider.localeCompare(right.provider)))
+  }
+  return linksByUser
+}
+
+export async function getSocialProfileLinks(db: D1Database, userId: string): Promise<SocialProfileLink[]> {
+  const { results } = await db.prepare(`
+    SELECT accountId, providerId, accessToken
+    FROM "account"
+    WHERE userId = ? AND providerId IN ('github', 'discord')
+  `).bind(userId).all<LinkedSocialAccount>()
+  const accounts = results.map((account) => ({ ...account, userId }))
+  const linksByUser = await resolveSocialAccounts(accounts)
+  return linksByUser.get(userId) ?? []
+}
+
+export async function getSocialProfileLinksForUsers(db: D1Database, userIds: string[]): Promise<Map<string, SocialProfileLink[]>> {
+  if (!userIds.length) return new Map()
+  const placeholders = userIds.map(() => "?").join(",")
+  const { results } = await db.prepare(`
+    SELECT userId, accountId, providerId, accessToken
+    FROM "account"
+    WHERE userId IN (${placeholders}) AND providerId IN ('github', 'discord')
+  `).bind(...userIds).all<LinkedSocialAccount>()
+  return resolveSocialAccounts(results)
 }

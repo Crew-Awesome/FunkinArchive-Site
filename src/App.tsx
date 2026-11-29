@@ -14,6 +14,7 @@ import {
   Settings2,
   UserRound,
   UsersRound,
+  type LucideIcon,
 } from "lucide-react"
 import { BrowsePage } from "@/components/browse-page"
 import { ResourceDetailsPage } from "@/components/resource-details-page"
@@ -43,6 +44,35 @@ const primaryLinks = [
 const accountLinks = [
   { label: "Log in", to: "/login", icon: LogIn },
 ]
+
+function SidebarNavItem({
+  label,
+  to,
+  icon: Icon,
+  compact,
+  onNavigate,
+  onClick,
+  end = false,
+  hasDialog = false,
+}: {
+  label: string
+  to?: string
+  icon: LucideIcon
+  compact: boolean
+  onNavigate?: () => void
+  onClick?: () => void
+  end?: boolean
+  hasDialog?: boolean
+}) {
+  const className = ({ isActive }: { isActive: boolean }) => `nav-link${isActive ? " is-active" : ""}`
+  const content = <><Icon size={18} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span></>
+
+  if (to) {
+    return <NavLink to={to} end={end} onClick={onNavigate} title={compact ? label : undefined} aria-label={compact ? label : undefined} className={className}>{content}</NavLink>
+  }
+
+  return <button type="button" className="nav-link" title={compact ? label : undefined} aria-label={compact ? label : undefined} aria-haspopup={hasDialog ? "dialog" : undefined} onClick={() => { onNavigate?.(); onClick?.() }}>{content}</button>
+}
 
 type ColorScheme = "light" | "dark"
 type ColorSchemeOverride = ColorScheme | null
@@ -154,8 +184,8 @@ function NavItems({ onNavigate, compact = false }: { onNavigate?: () => void; co
   }, [])
 
   useEffect(() => {
-    if (!accountUser) return
-    const userId = accountUser.id
+    const userId = accountUser?.id ?? ""
+    if (!userId) return
     const storageKey = adminNavigationPreferenceKey(userId)
     function handlePreference(event: Event) {
       const detail = (event as CustomEvent<{ userId: string; hidden: boolean }>).detail
@@ -180,20 +210,10 @@ function NavItems({ onNavigate, compact = false }: { onNavigate?: () => void; co
   return (
     <>
       <nav className="sidebar-nav" aria-label="Main navigation">
-        {primaryLinks.map(({ label, to, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === "/"} onClick={onNavigate} title={compact ? label : undefined} aria-label={compact ? label : undefined} className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}>
-            <Icon size={18} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span>
-          </NavLink>
-        ))}
-        <button type="button" className="nav-link" title={compact ? "About & rules" : undefined} aria-label={compact ? "About & rules" : undefined} onClick={() => { onNavigate?.(); openWelcomeIntro() }}>
-          <Info size={18} strokeWidth={1.8} aria-hidden="true" /><span>About &amp; rules</span>
-        </button>
-        {isAdmin && !hideAdminPages && <NavLink to="/admin" onClick={onNavigate} title={compact ? "Admin" : undefined} aria-label={compact ? "Admin" : undefined} className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}>
-          <ShieldCheck size={18} strokeWidth={1.8} aria-hidden="true" /><span>Admin</span>
-        </NavLink>}
-        {signedIn && <NavLink to="/settings" onClick={onNavigate} title={compact ? "Settings" : undefined} aria-label={compact ? "Settings" : undefined} className={({ isActive }) => `nav-link${isActive ? " is-active" : ""}`}>
-          <Settings2 size={18} strokeWidth={1.8} aria-hidden="true" /><span>Settings</span>
-        </NavLink>}
+        {primaryLinks.map(({ label, to, icon }) => <SidebarNavItem key={to} label={label} to={to} end={to === "/"} icon={icon} compact={compact} onNavigate={onNavigate} />)}
+        <SidebarNavItem label="About & rules" icon={Info} compact={compact} onNavigate={onNavigate} onClick={openWelcomeIntro} hasDialog />
+        {isAdmin && !hideAdminPages && <SidebarNavItem label="Admin" to="/admin" icon={ShieldCheck} compact={compact} onNavigate={onNavigate} />}
+        {signedIn && <SidebarNavItem label="Settings" to="/settings" icon={Settings2} compact={compact} onNavigate={onNavigate} />}
       </nav>
       <div className="sidebar-account">
         {signedIn ? <>
@@ -203,15 +223,9 @@ function NavItems({ onNavigate, compact = false }: { onNavigate?: () => void; co
             </span>
             {!compact && <span className="sidebar-profile-copy"><strong>{accountUser?.name ?? "Profile"}</strong></span>}
           </NavLink>
-          <button type="button" className="nav-link sidebar-logout" title={compact ? "Log out" : undefined} aria-label={compact ? "Log out" : undefined} onClick={() => { void handleSignOut() }}>
-            <LogOut size={18} strokeWidth={1.8} aria-hidden="true" /><span>Log out</span>
-          </button>
+          <SidebarNavItem label="Log out" icon={LogOut} compact={compact} onClick={() => { void handleSignOut() }} />
         </> : <>
-          {accountLinks.map(({ label, to, icon: Icon }) => (
-          <NavLink key={to} to={to} onClick={onNavigate} title={compact ? label : undefined} aria-label={compact ? label : undefined} className="nav-link">
-            <Icon size={18} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span>
-          </NavLink>
-          ))}
+          {accountLinks.map(({ label, to, icon }) => <SidebarNavItem key={to} label={label} to={to} icon={icon} compact={compact} onNavigate={onNavigate} />)}
         </>}
       </div>
     </>
@@ -264,7 +278,7 @@ function FuturePage() {
       <span className="future-page-icon"><AlertCircle size={20} /></span>
       <h1>Page not found</h1>
       <p>That page doesn’t exist.</p>
-      <Button render={<Link to="/" />}>Back to Browse</Button>
+      <Button nativeButton={false} render={<Link to="/" />}>Back to Browse</Button>
     </section>
   )
 }

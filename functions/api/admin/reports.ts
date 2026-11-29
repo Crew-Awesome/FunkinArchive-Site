@@ -9,7 +9,7 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
   const url = new URL(request.url)
   const status = url.searchParams.get("status") ?? "open"
   if (!statuses.has(status)) return Response.json({ message: "Choose a valid report status." }, { status: 400 })
-  const page = Math.max(1, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1)
+  const page = Math.min(1_000_000, Math.max(1, Number.parseInt(url.searchParams.get("page") ?? "1", 10) || 1))
   const pageSize = 20
   const [rows, counts] = await Promise.all([
     env.DB.prepare(`SELECT rr.*, r.slug AS resource_slug, r.title AS resource_title, r.cover_key, r.cover_url,
@@ -17,7 +17,7 @@ export const onRequestGet: PagesFunction<AuthEnv> = async ({ request, env, waitU
       reporter.username AS reporter_username, reporter.name AS reporter_name
       FROM resource_reports rr JOIN resources r ON r.id = rr.resource_id
       LEFT JOIN "user" reporter ON reporter.id = rr.reporter_user_id
-      WHERE rr.status = ? ORDER BY CASE rr.status WHEN 'open' THEN 0 ELSE 1 END, rr.created_at ASC
+      WHERE rr.status = ? ORDER BY rr.created_at ASC, rr.id ASC
       LIMIT ? OFFSET ?`).bind(status, pageSize, (page - 1) * pageSize).all<Record<string, unknown>>(),
     env.DB.prepare(`SELECT SUM(status = 'open') AS open, SUM(status = 'in_review') AS in_review,
       SUM(status = 'resolved') AS resolved, SUM(status = 'dismissed') AS dismissed FROM resource_reports`).first<Record<string, number | null>>(),

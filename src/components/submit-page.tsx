@@ -48,7 +48,7 @@ function isWebUrl(value: string) {
   if (!value.trim()) return true
   try {
     const url = new URL(value)
-    return url.protocol === "http:" || url.protocol === "https:"
+    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password
   } catch {
     return false
   }
@@ -269,7 +269,7 @@ export function SubmitPage() {
       setCoverImageError("Enter a valid HTTP or HTTPS image link.")
       return
     }
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password) {
       setCoverImageError("Enter a valid HTTP or HTTPS image link.")
       return
     }
@@ -433,7 +433,7 @@ export function SubmitPage() {
   if (!session?.user) {
     return (
       <section className="submit-page">
-        <div className="submit-auth-message"><UserRound size={18} aria-hidden="true" /><p>You need an account to submit a resource.</p><Button render={<Link to="/login" />}>Log in</Button></div>
+        <div className="submit-auth-message"><UserRound size={18} aria-hidden="true" /><p>You need an account to submit a resource.</p><Button nativeButton={false} render={<Link to="/login" />}>Log in</Button></div>
       </section>
     )
   }
@@ -442,7 +442,7 @@ export function SubmitPage() {
   if (!editSlug && submissionsLocked) {
     return (
       <section className="submit-page">
-        <div className="submit-auth-message" role="status"><LockKeyhole size={18} aria-hidden="true" /><p>New submissions are temporarily locked. Please check back later.</p><Button variant="outline" render={<Link to="/" />}>Back to Browse</Button></div>
+        <div className="submit-auth-message" role="status"><LockKeyhole size={18} aria-hidden="true" /><p>New submissions are temporarily locked. Please check back later.</p><Button variant="outline" nativeButton={false} render={<Link to="/" />}>Back to Browse</Button></div>
       </section>
     )
   }
@@ -478,7 +478,7 @@ export function SubmitPage() {
           </label>
         </div>
         <footer className="ui-dialog-footer submission-guidelines-footer">
-          <Button type="button" variant="outline" render={<Link to="/" />}>Back to Browse</Button>
+          <Button type="button" variant="outline" nativeButton={false} render={<Link to="/" />}>Back to Browse</Button>
           <Button type="button" disabled={!guidelinesChecked} onClick={acceptSubmissionPolicy}>Accept and continue</Button>
         </footer>
       </Dialog>

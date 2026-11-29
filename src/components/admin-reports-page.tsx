@@ -40,7 +40,7 @@ export function AdminReportsPage() {
         if (!response.ok) throw new Error(await responseError(response))
         const result = await response.json() as Result
         if (active) setData(result)
-      } catch (cause) { if (active) setError(cause instanceof Error ? cause.message : "Reports could not be loaded.") }
+      } catch (cause) { if (active) setError(cause instanceof SyntaxError ? "Reports couldn’t be loaded. Try again." : cause instanceof Error ? cause.message : "Reports could not be loaded.") }
       finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
@@ -56,11 +56,11 @@ export function AdminReportsPage() {
     finally { setBusyId("") }
   }
 
-  if (authorized === false && !loading) return <section className="admin-page"><div className="admin-access-message"><ShieldCheck size={22} aria-hidden="true" /><h1>Admin access required</h1><p>This page is available to site administrators.</p><Button variant="outline" render={<Link to="/" />}>Back to Browse</Button></div></section>
+  if (authorized === false && !loading) return <section className="admin-page"><div className="admin-access-message"><ShieldCheck size={22} aria-hidden="true" /><h1>Admin access required</h1><p>This page is available to site administrators.</p><Button variant="outline" nativeButton={false} render={<Link to="/" />}>Back to Browse</Button></div></section>
 
   return <section className="admin-page admin-reports-page">
     <AdminNavigation />
-    <header className="admin-header admin-reports-header"><div><h1>Reports</h1><p>Review reported resources and suggested fixes.</p></div><div><Button variant="outline" onClick={() => setReload((value) => value + 1)} disabled={loading}><RefreshCw size={15} aria-hidden="true" />Refresh</Button></div></header>
+    <header className="admin-header admin-reports-header"><div><h1 className="sr-only">Reports</h1></div><div><Button variant="outline" onClick={() => setReload((value) => value + 1)} disabled={loading}><RefreshCw size={15} aria-hidden="true" />Refresh</Button></div></header>
     <div className="admin-report-tabs" role="group" aria-label="Filter reports by status">{tabs.map((tab) => <button key={tab.value} type="button" aria-pressed={status === tab.value} onClick={() => { setStatus(tab.value); setPage(1) }}>{tab.label}<span>{data?.counts[tab.value] ?? "…"}</span></button>)}</div>
     {error && <div className="admin-error" role="alert">{error}<Button variant="outline" size="sm" onClick={() => setReload((value) => value + 1)}>Retry</Button></div>}
     {loading ? <div className="admin-loading" role="status"><LoaderCircle size={17} className="admin-spin" aria-hidden="true" />Loading reports…</div> : data?.reports.length ? <div className="admin-report-list">{data.reports.map((report) => {
@@ -80,7 +80,7 @@ export function AdminReportsPage() {
         <label className="admin-report-note"><span>Admin note <small>Optional</small></span><input value={note[report.id] ?? ""} maxLength={1000} onChange={(event) => setNote((current) => ({ ...current, [report.id]: event.target.value }))} placeholder="Add context for the audit log" /></label>
         <footer><Button size="sm" variant="outline" onClick={() => { void act(report, "investigate") }} disabled={busy}><ShieldCheck size={14} />Investigate</Button>{applicable && <Button size="sm" onClick={() => { void act(report, "apply_fix") }} disabled={busy || !hasFix}><Check size={14} />Apply fix</Button>}<Button size="sm" variant="outline" onClick={() => { void act(report, "resolve") }} disabled={busy}>Resolve</Button><Button size="sm" variant="ghost" onClick={() => { void act(report, "dismiss") }} disabled={busy}><X size={14} />Dismiss</Button>{["leaked_private_content", "paid_download", "unsafe_download", "community_safety"].includes(report.reasonCode) && <Button size="sm" variant="destructive" onClick={() => { void act(report, "reject_resource") }} disabled={busy}>Reject resource</Button>}</footer>
       </article>
-    })}</div> : <div className="admin-empty"><span><Check size={18} aria-hidden="true" /></span><h3>No {status.replace("_", " ")} reports</h3></div>}
+    })}</div> : data ? <div className="admin-empty"><span><Check size={18} aria-hidden="true" /></span><h3>No {status.replace("_", " ")} reports</h3></div> : null}
     {!loading && data && data.pageCount > 1 && <nav className="admin-pagination" aria-label="Report pages"><span>Page {data.page} of {data.pageCount}</span><div><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}><ArrowUp size={14} />Newer</Button><Button variant="outline" size="sm" disabled={page >= data.pageCount} onClick={() => setPage((value) => value + 1)}>Older<ArrowDown size={14} /></Button></div></nav>}
   </section>
 }

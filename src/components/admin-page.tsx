@@ -70,7 +70,7 @@ export function AdminPage() {
   }, [])
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => setDebouncedQuery(query.trim()), 250)
+    const timeout = window.setTimeout(() => setDebouncedQuery(query.trim()), query.trim() ? 800 : 0)
     return () => window.clearTimeout(timeout)
   }, [query])
 
@@ -106,7 +106,7 @@ export function AdminPage() {
         setDraftSettings(settingsResult.settings)
       } catch (cause) {
         if (!active) return
-        setError(cause instanceof Error ? cause.message : "The admin page could not be loaded.")
+        setError(cause instanceof SyntaxError ? "Submissions couldn’t be loaded. Try again." : cause instanceof Error ? cause.message : "The admin page could not be loaded.")
       } finally {
         if (active) {
           setLoading(false)
@@ -161,7 +161,7 @@ export function AdminPage() {
   }
 
   if (authorized === false && !loading && !error) {
-    return <section className="admin-page"><div className="admin-access-message"><ShieldCheck size={22} aria-hidden="true" /><h1>Admin access required</h1><p>This page is available to site administrators.</p><Button variant="outline" render={<Link to="/" />}>Back to Browse</Button></div></section>
+    return <section className="admin-page"><div className="admin-access-message"><ShieldCheck size={22} aria-hidden="true" /><h1>Admin access required</h1><p>This page is available to site administrators.</p><Button variant="outline" nativeButton={false} render={<Link to="/" />}>Back to Browse</Button></div></section>
   }
 
   const settingsChanged = Boolean(settings && draftSettings && (settings.autoApproval !== draftSettings.autoApproval || settings.submissionsLocked !== draftSettings.submissionsLocked))
@@ -209,7 +209,7 @@ export function AdminPage() {
             <label className="admin-filter-select">
               <span className="sr-only">Filter by type</span>
               <Select value={type} onValueChange={(value) => { if (value) changeAdminFilter(setType, value) }}>
-                <SelectTrigger aria-label="Filter by type"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Filter by type"><SelectValue>{type === "all" ? "All types" : type}</SelectValue></SelectTrigger>
                 <SelectContent><SelectItem value="all">All types</SelectItem>{(data?.facets.types ?? []).map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
               </Select>
             </label>
@@ -217,7 +217,7 @@ export function AdminPage() {
             <label className="admin-filter-select admin-sort-select">
               <span className="sr-only">Sort submissions</span>
               <Select value={sort} onValueChange={(value) => { if (value) changeAdminFilter(setSort, value) }}>
-                <SelectTrigger aria-label="Sort submissions"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Sort submissions"><SelectValue>{({ newest: "Newest", oldest: "Oldest", alphabetical: "Title A–Z", "reverse-alphabetical": "Title Z–A", "highest-rated": "Highest rated", "lowest-rated": "Lowest rated", "most-rated": "Most rated" } as const)[sort]}</SelectValue></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="newest">Newest</SelectItem>
                   <SelectItem value="oldest">Oldest</SelectItem>
@@ -278,7 +278,7 @@ export function AdminPage() {
                 <span>Page {data.page} of {data.pageCount}</span>
                 <div><Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => { setError(""); setLoading(true); setPage((current) => Math.max(1, current - 1)) }}><ArrowUp size={14} aria-hidden="true" />Newer</Button><Button variant="outline" size="sm" disabled={page >= data.pageCount || loading} onClick={() => { setError(""); setLoading(true); setPage((current) => Math.min(data.pageCount, current + 1)) }}>Older<ArrowDown size={14} aria-hidden="true" /></Button></div>
               </nav>}
-            </> : <div className="admin-empty"><span><Check size={18} aria-hidden="true" /></span><h3>{hasRestrictingFilters ? "No submissions match these filters" : status === "pending" ? "Nothing to review" : `No ${status === "accepted" ? "approved" : "rejected"} resources`}</h3>{hasActiveFilters && <Button variant="outline" size="sm" onClick={resetAdminFilters}>Clear filters</Button>}</div>}
+            </> : data ? <div className="admin-empty"><span><Check size={18} aria-hidden="true" /></span><h3>{hasRestrictingFilters ? "No submissions match these filters" : status === "pending" ? "Nothing to review" : `No ${status === "accepted" ? "approved" : "rejected"} resources`}</h3>{hasActiveFilters && <Button variant="outline" size="sm" onClick={resetAdminFilters}>Clear filters</Button>}</div> : null}
         </section>
 
         <aside className="admin-settings-panel" aria-label="Submission settings">

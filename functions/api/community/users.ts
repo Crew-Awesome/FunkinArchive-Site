@@ -17,6 +17,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ env, request }) => {
   const params = new URL(request.url).searchParams
   const query = (params.get("q") ?? "").trim().slice(0, 100)
   const requestedSort = params.get("sort")
+  if (requestedSort && requestedSort !== "all" && requestedSort !== "recent" && requestedSort !== "contributors") {
+    return Response.json({ error: "Choose a valid sort order." }, { status: 400 })
+  }
   const sort = requestedSort === "all" || requestedSort === "recent" ? requestedSort : "contributors"
   const requestedPage = Math.min(1_000_000, Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1))
   const pageSize = Math.min(36, Math.max(1, Number.parseInt(params.get("limit") ?? "24", 10) || 24))
